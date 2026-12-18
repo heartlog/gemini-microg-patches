@@ -2,7 +2,7 @@
 
 [日本語](#日本語) · [English](#english) · [GitHub](https://github.com/ryuya0124/gemini-microg-patches) · [GitLab](https://gitlab.com/ryuya0124/gemini-microg-patches) · [Forgejo](https://forgejo.ryuya-dev.net/ryuya0124/gemini-microg-patches)
 
-[![Morphe Managerに追加 / Add to Morphe Manager](docs/assets/add-to-morphe-manager.svg)](https://morphe.software/add-source?github=ryuya0124/gemini-microg-patches)
+[![Morphe Managerに追加 / Add to Morphe Manager](docs/assets/add-to-morphe-manager.svg)](https://morphe.software/add-source?github=heartlog/gemini-microg-patches)
 
 Morphe登録用JSON / Morphe source JSON · [GitLab](https://gitlab.com/ryuya0124/gemini-microg-patches/-/raw/mirror-feed/patches-bundle.json) · [Forgejo](https://forgejo.ryuya-dev.net/patches-bundle.json)
 

@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 'Publish the built .mpp as a GitHub prerelease on this repository'
+        description: 'Publish as the latest GitHub release & update patches-bundle.json for Morphe Manager'
         type: boolean
-        default: false
+        default: true
       release_tag:
-        description: 'Optional tag name when publishing (defaults to v<version>-md.<run_number>)'
+        description: 'Optional tag name when publishing (defaults to v<version>, e.g. v0.3.25)'
         type: string
         required: false
         default: ''
@@ -60,7 +60,7 @@ jobs:
             echo "### Built Morphe patch bundle"
             echo "- File: \`gemini-microg-patches-$version.mpp\`"
             echo "- Includes **Copy Gemini responses as Markdown** (opt-in when patching Google)"
-            echo "- In Morphe Manager (2.7.1+): **Sources → Local** and select the downloaded \`.mpp\`"
+            echo "- Add to Morphe Manager: https://morphe.software/add-source?github=${{ github.repository }}"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -78,45 +78,72 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.build.outputs.artifact_name }}
           path: release-out
-      - name: Rewrite fork feed metadata and publish prerelease
+      - name: Update patches-bundle.json and publish latest release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
           VERSION: ${{ needs.build.outputs.version }}
           MPP_FILE: ${{ needs.build.outputs.mpp_file }}
           CUSTOM_TAG: ${{ inputs.release_tag }}
-          RUN_NUMBER: ${{ github.run_number }}
+          TARGET_SHA: ${{ github.sha }}
         run: |
-          tag="${CUSTOM_TAG:-v${VERSION}-md.${RUN_NUMBER}}"
+          tag="${CUSTOM_TAG:-v${VERSION}}"
           if ! [[ "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
             echo "Invalid release tag: $tag" >&2
             exit 1
           fi
+          created="$(date -u +%Y-%m-%dT%H:%M:%S)"
           jq \
+            --arg created "$created" \
             --arg dl "https://github.com/${REPO}/releases/download/${tag}/${MPP_FILE}" \
             --arg page "https://github.com/${REPO}/releases/tag/${tag}" \
-            '.download_url = $dl | .page_url = $page' \
+            '.created_at = $created | .download_url = $dl | .page_url = $page' \
             "release-out/patches-bundle.json" > "release-out/patches-bundle.tmp"
           mv "release-out/patches-bundle.tmp" "release-out/patches-bundle.json"
           (
             cd release-out
             sha256sum -- "$MPP_FILE" patches-bundle.json > SHA256SUMS
           )
-          gh release create "$tag" \
-            "release-out/${MPP_FILE}" \
-            "release-out/patches-bundle.json" \
-            "release-out/SHA256SUMS" \
-            --prerelease \
-            --target "${{ github.sha }}" \
-            --title "Gemini microG patches ${tag}" \
-            --notes "Automated build from workflow_dispatch including the opt-in Copy Gemini responses as Markdown patch."
+          # Publish or update the GitHub Release as latest (non-prerelease) so Morphe Manager picks it up.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" \
+              "release-out/${MPP_FILE}" \
+              "release-out/patches-bundle.json" \
+              "release-out/SHA256SUMS" \
+              --clobber
+            gh release edit "$tag" --latest --prerelease=false \
+              --title "Gemini microG patches ${tag}" \
+              --notes "Automated build from workflow_dispatch including the opt-in Copy Gemini responses as Markdown patch."
+          else
+            gh release create "$tag" \
+              "release-out/${MPP_FILE}" \
+              "release-out/patches-bundle.json" \
+              "release-out/SHA256SUMS" \
+              --latest \
+              --target "$TARGET_SHA" \
+              --title "Gemini microG patches ${tag}" \
+              --notes "Automated build from workflow_dispatch including the opt-in Copy Gemini responses as Markdown patch."
+          fi
+          # Keep root patches-bundle.json synced on the branch for Morphe Manager's add-source URL.
+          cp "release-out/patches-bundle.json" patches-bundle.json
+          if ! git diff --quiet -- patches-bundle.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add patches-bundle.json
+            git commit -m "Update patches-bundle.json for ${tag} [skip ci]"
+            git push origin "HEAD:${BRANCH}"
+          fi
           {
-            echo "### Published prerelease"
+            echo "### Published Morphe Manager source"
+            echo "- Add to Morphe Manager: https://morphe.software/add-source?github=${REPO}"
             echo "- Release: https://github.com/${REPO}/releases/tag/${tag}"
             echo "- Direct \`.mpp\`: https://github.com/${REPO}/releases/download/${tag}/${MPP_FILE}"
-            echo "- Morphe Remote JSON: https://github.com/${REPO}/releases/download/${tag}/patches-bundle.json"
+            echo "- Remote JSON: https://raw.githubusercontent.com/${REPO}/${BRANCH}/patches-bundle.json"
           } >> "$GITHUB_STEP_SUMMARY"

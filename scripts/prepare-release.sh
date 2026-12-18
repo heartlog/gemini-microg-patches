@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [[ $# -eq 1 && "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'Usage: %s VERSION\n' "$0" >&2; exit 1; }
 version=$1
-repo=https://github.com/ryuya0124/gemini-microg-patches
+repo="https://github.com/${GITHUB_REPOSITORY:-heartlog/gemini-microg-patches}"
 staging="$(mktemp "$ROOT/patches-bundle.json.XXXXXX")"
 trap 'rm -f -- "$staging"' EXIT
 jq -n --arg created "$(date -u +%Y-%m-%dT%H:%M:%S)" --arg repo "$repo" --arg version "$version" '{

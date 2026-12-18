@@ -8,8 +8,8 @@ metadata="$ROOT/patches-bundle.json"
 version="$(jq -er '.version | select(type == "string")' "$metadata")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z-]+(\.[0-9a-z-]+)*)?$ ]] || fail 'Invalid bundle version'
 name="gemini-microg-patches-$version.mpp"
-repo=https://github.com/ryuya0124/gemini-microg-patches
-jq -e --arg url "$repo/releases/download/v$version/$name" '.download_url == $url' "$metadata" >/dev/null
+repo="https://github.com/${GITHUB_REPOSITORY:-heartlog/gemini-microg-patches}"
+jq -e --arg prefix "$repo/releases/download/" --arg suffix "/$name" '(.download_url | startswith($prefix)) and (.download_url | endswith($suffix))' "$metadata" >/dev/null
 timestamp="$(jq -er '.created_at | gsub("Z$"; "") | . + "Z" | fromdateiso8601 * 1000' "$metadata")"
 staging="$(mktemp -d "$BUILD_DIR/package-mpp.XXXXXX")"
 trap 'rm -rf -- "$staging"' EXIT
