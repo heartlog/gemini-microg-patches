@@ -27,3 +27,5 @@ gemini_model_offers_keys	*	*	45851975
 gemini_account_avatar	*	2	ACCOUNT_AVATAR_FRAGMENT
 gemini_primary_locale_assistant	java.lang.Object	2	Setting primary locale to Assistant supported.
 gemini_primary_locale_local	java.lang.Object	2	Setting primary locale to Gemini only.
+gemini_copy_response	*	*	Copied to clipboard
+gemini_markdown_raw_copy	*	*	markdown|clipboard

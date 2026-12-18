@@ -35,6 +35,10 @@ build_extension ConversationUpdateCompatibility.java conversation-update.bin
 build_extension GeminiHaptics.java gemini-haptics.bin "$extension_dir/labels/HapticText.java"
 build_extension GeminiLocationFallback.java gemini-location.bin
 build_extension GeminiTaskHistory.java gemini-task-history.bin
+build_extension GeminiMarkdownCopy.java gemini-markdown-copy.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/MarkdownRenderer.java"
+markdown_cp="$extension_dir/gemini-markdown-copy.bin/classes"
+javac -cp "$markdown_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyMarkdownCopy.java"
+"$JAVA" -cp "$extension_dir/tests:$markdown_cp" app.geminipatch.extension.VerifyMarkdownCopy
 build_extension PatchPair.java patch-pair.bin "$extension_dir/labels/PairText.java"
 pair_cp="$extension_dir/patch-pair.bin/classes:$android_jar"
 javac -cp "$pair_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyPatchPair.java"

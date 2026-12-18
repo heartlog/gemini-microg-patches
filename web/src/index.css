@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+@theme {
+  --color-morphe: #5737b8;
+  --color-morphe-dark: #45289b;
+  --color-morphe-soft: #f2eefc;
+}

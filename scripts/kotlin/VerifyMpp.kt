@@ -50,6 +50,7 @@ fun main(args: Array<String>) {
             "patch-pair.bin" to "PatchPair",
             "gemini-location.bin" to "GeminiLocationFallback",
             "gemini-task-history.bin" to "GeminiTaskHistory",
+            "gemini-markdown-copy.bin" to "GeminiMarkdownCopy",
         )) {
             val extensionEntry = checkNotNull(jar.getJarEntry("extensions/$entry")) { "Missing $entry" }
             check(jar.getInputStream(extensionEntry).buffered().use {

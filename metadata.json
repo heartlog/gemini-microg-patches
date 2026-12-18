@@ -1,0 +1,5 @@
+{
+  "name": "Gemini microG Patches",
+  "description": "Companion workbench for gemini-microg-patches including the Markdown Copy patch tester, source viewer, patch catalog, and local APK SHA-256 verifier.",
+  "requestFramePermissions": []
+}

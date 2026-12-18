@@ -1,0 +1,865 @@
+{
+  "bundle": {
+    "created_at": "2026-12-14T13:03:16",
+    "description": "Gemini login and Samsung Secure Folder support with microG",
+    "download_url": "https://github.com/ryuya0124/gemini-microg-patches/releases/download/v0.3.25/gemini-microg-patches-0.3.25.mpp",
+    "page_url": "https://github.com/ryuya0124/gemini-microg-patches/releases/tag/v0.3.25",
+    "version": "0.3.25"
+  },
+  "morpheAddSourceUrl": "https://morphe.software/add-source?github=ryuya0124/gemini-microg-patches",
+  "microgReleaseUrl": "https://github.com/MorpheApp/MicroG-RE/releases/latest",
+  "originalGoogleSha1": "38918a453d07199354f8b19af05ec6562ced5788",
+  "mirrors": {
+    "gitlab": "https://gitlab.com/ryuya0124/gemini-microg-patches/-/raw/mirror-feed/patches-bundle.json",
+    "forgejo": "https://forgejo.ryuya-dev.net/patches-bundle.json"
+  },
+  "patches": [
+    {
+      "id": "accountSwitchLockBypassPatch",
+      "name": "Account Switch Lock Bypass",
+      "kind": "bytecodePatch",
+      "category": "account",
+      "description": "UNSUPPORTED historical experiment. Do not select: breaks account synchronization/login. Patching will stop if enabled.",
+      "status": "rejected",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/account/AccountSyncPatches.kt"
+    },
+    {
+      "id": "accountSyncLoopFixPatch",
+      "name": "Account Sync Binder Loop Fix",
+      "kind": "bytecodePatch",
+      "category": "account",
+      "description": "UNSUPPORTED historical experiment. Do not select: breaks account synchronization/login. Patching will stop if enabled.",
+      "status": "rejected",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/account/AccountSyncPatches.kt"
+    },
+    {
+      "id": "accountConvertFallbackPatch",
+      "name": "Account ID Fallback for Clone",
+      "kind": "bytecodePatch",
+      "category": "account",
+      "description": "UNSUPPORTED historical experiment. Do not select: breaks account synchronization/login. Patching will stop if enabled.",
+      "status": "rejected",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/account/AccountSyncPatches.kt"
+    },
+    {
+      "id": "assistantOverlayActivationPatch",
+      "name": "Enable assistant overlay",
+      "kind": "bytecodePatch",
+      "category": "assistant",
+      "description": "Lets Gemini open as the device assistant overlay when the Google app clone is the default assistant app. microG does not provide the account flags that normally enable it.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/assistant/AssistantOverlayActivationPatch.kt"
+    },
+    {
+      "id": "geminiMarkdownCopyPatch",
+      "name": "Copy Gemini responses as Markdown",
+      "kind": "bytecodePatch",
+      "category": "clipboard",
+      "description": "Converts copied Android Spanned rich text into Markdown (headings, bold, italic, strikethrough, code, links, quotes, lists). Plain strings pass through unchanged.",
+      "status": "optional",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/clipboard/GeminiMarkdownCopyPatch.kt"
+    },
+    {
+      "id": "automaticCloneSetupPatch",
+      "name": "Automatic Clone Setup",
+      "kind": "rawResourcePatch",
+      "category": "common",
+      "description": "Automatically creates the fixed .morphe clone and isolates its permissions and providers. No official Clone app or Expert mode configuration is required.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox",
+        "com.google.android.apps.bard"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/common/AutomaticCloneSetupPatch.kt"
+    },
+    {
+      "id": "universalUpdateCompatibilityPatch",
+      "name": "Compatible Play Store Update Blocking",
+      "kind": "bytecodePatch",
+      "category": "common",
+      "description": "Keeps Google and Gemini version checks working when Disable Play Store updates is also selected.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox",
+        "com.google.android.apps.bard"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/common/UniversalUpdateCompatibilityPatch.kt"
+    },
+    {
+      "id": "conversationUpdateCompatibilityPatch",
+      "name": "Conversation update warning compatibility",
+      "kind": "bytecodePatch",
+      "category": "conversation",
+      "description": "Keeps chats usable when Gemini returns the recognized conversation update notice.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/conversation/ConversationUpdateCompatibilityPatch.kt"
+    },
+    {
+      "id": "driveSelectionPatch",
+      "name": "Attach files from Google Drive",
+      "kind": "bytecodePatch",
+      "category": "drive",
+      "description": "Use Drive or an in-app file browser to select Drive attachments in Gemini.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/drive/DriveSelectionPatch.kt"
+    },
+    {
+      "id": "geminiTargetPackagePatch",
+      "name": "Gemini Redirect to Cloned Google App",
+      "kind": "bytecodePatch",
+      "category": "gemini",
+      "description": "Gemini アプリからの連携先 Google アプリをクローン版（com.google.android.googlequicksearchbox.morphe）へリダイレクトします。",
+      "status": "default",
+      "targets": [
+        "com.google.android.apps.bard"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/gemini/GeminiTargetPackagePatch.kt"
+    },
+    {
+      "id": "geminiStandalonePatch",
+      "name": "Gemini Standalone Support",
+      "kind": "resourcePatch",
+      "category": "gemini",
+      "description": "Geminiのsplit APK制約を除去します。Gemini本体機能には別途クローン版Googleアプリが必要です。",
+      "status": "default",
+      "targets": [
+        "com.google.android.apps.bard"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/gemini/GeminiTargetPackagePatch.kt"
+    },
+    {
+      "id": "geminiHapticsPatch",
+      "name": "Gemini haptic feedback setting",
+      "kind": "bytecodePatch",
+      "category": "haptics",
+      "description": "Adds vibration controls and an optional switch in Gemini settings to hide the Google (Morphe) launcher icon.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/haptics/GeminiHapticsPatch.kt"
+    },
+    {
+      "id": "geminiLocationFallbackPatch",
+      "name": "Gemini location fallback",
+      "kind": "bytecodePatch",
+      "category": "location",
+      "description": "Keeps chat usable when microG cannot provide location. Uses a recent Android network location if permitted.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/location/GeminiLocationFallbackPatch.kt"
+    },
+    {
+      "id": "deviceComplianceRedirectPatch",
+      "name": "MicroG Device Compliance Redirect",
+      "kind": "bytecodePatch",
+      "category": "microg",
+      "description": "microG利用時にGoogleアプリ内の未認定警告へ転送するローカル分岐を抑止します。端末認定は変更しません。",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/microg/DeviceCompliancePatch.kt"
+    },
+    {
+      "id": "googleAppManifestPatch",
+      "name": "Google App Manifest Tweaks",
+      "kind": "rawResourcePatch",
+      "category": "microg",
+      "description": "アプリ表示名を 'Google (Morphe)' に変更し、MicroG可視性を付与し、Split制約解除とクラッシュレシーバー無効化を行います。",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/microg/GmsCoreSupportPatch.kt"
+    },
+    {
+      "id": "gmsCoreBytecodePatch",
+      "name": "GmsCore Bytecode Redirect (MicroG RE)",
+      "kind": "bytecodePatch",
+      "category": "microg",
+      "description": "Redirects GMS package/permissions/provider references to app.revanced.android.gms. Tested with microG RE 7.3.0; the previous 7.0.0 title was not a version requirement.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/microg/GmsCoreSupportPatch.kt"
+    },
+    {
+      "id": "gmsSignatureBypassPatch",
+      "name": "GmsCore Signature and Availability Bypass",
+      "kind": "bytecodePatch",
+      "category": "microg",
+      "description": "Google Play Services の署名不一致 (SERVICE_INVALID) や可用性チェックを常時成功 (SUCCESS / true) にバイパスします。",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/microg/GmsCoreSupportPatch.kt"
+    },
+    {
+      "id": "microgRuntimePermissionsPatch",
+      "name": "MicroG Account Permissions",
+      "kind": "bytecodePatch",
+      "category": "microg",
+      "description": "Checks microG RE setup and updates, explains account access and refreshes permitted accounts when returning to Gemini.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/microg/MicrogRuntimePermissionsPatch.kt"
+    },
+    {
+      "id": "geminiTaskHistoryPatch",
+      "name": "Restore Task conversations in Gemini history",
+      "kind": "bytecodePatch",
+      "category": "task",
+      "description": "Includes Task conversations from your Gemini account in the history drawer.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/task/GeminiTaskHistoryPatch.kt"
+    },
+    {
+      "id": "taskModeSwitchPatch",
+      "name": "Show Chat / Task switch",
+      "kind": "bytecodePatch",
+      "category": "task",
+      "description": "Lets Gemini render the native Chat / Task switch when Task mode is available for the account.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/task/TaskModeSwitchPatch.kt"
+    },
+    {
+      "id": "geminiNativeUiPatch",
+      "name": "Restore Gemini controls and media UI",
+      "kind": "bytecodePatch",
+      "category": "ui",
+      "description": "Restores available model controls, drawer sections and generated media controls in Gemini.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/ui/GeminiNativeUiPatch.kt"
+    },
+    {
+      "id": "geminiManagedProfileFallbackPatch",
+      "name": "Resolve Gemini managed-profile error 900009",
+      "kind": "bytecodePatch",
+      "category": "workprofile",
+      "description": "Lets the Google app clone use the Gemini path for personal profiles when Gemini refuses the work profile.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/workprofile/GeminiManagedProfileFallbackPatch.kt"
+    },
+    {
+      "id": "googleAppCloneFixPatch",
+      "name": "Google App Package Clone Support",
+      "kind": "bytecodePatch",
+      "category": "workprofile",
+      "description": "Redirects Google package and owned permission references to .morphe. Automatic Clone Setup handles package, permission and provider isolation with the default selection.",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/workprofile/GoogleAppCloneFixPatch.kt"
+    },
+    {
+      "id": "processNameSanitizePatch",
+      "name": "Process Name Spoofing for Clone Support",
+      "kind": "bytecodePatch",
+      "category": "workprofile",
+      "description": "クローン環境下でプロセス名から .morphe を自動除去し、Dagger DI コンポーネントの初期化クラッシュを防止します。",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/workprofile/ProcessNameSanitizePatch.kt"
+    },
+    {
+      "id": "bypassWorkProfilePatch",
+      "name": "Bypass Work Profile Gemini Restriction",
+      "kind": "bytecodePatch",
+      "category": "workprofile",
+      "description": "セキュアフォルダ（Work Profile）環境下でGeminiネイティブUIの起動を拒否しWeb版へリダイレクトする制限をバイパスします。",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/workprofile/WorkProfileBypassPatch.kt"
+    },
+    {
+      "id": "workProfileEligibilityPatch",
+      "name": "Allow Work Profile Gemini Eligibility",
+      "kind": "bytecodePatch",
+      "category": "workprofile",
+      "description": "Secure FolderでのWORK_PROFILE_NOT_SUPPORTED (19)を、既存のプロファイル許可分岐で回避します。",
+      "status": "default",
+      "targets": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "sourceFile": "src/main/kotlin/app/morphe/patches/google/workprofile/WorkProfileEligibilityPatch.kt"
+    }
+  ],
+  "versionProfiles": [
+    {
+      "appName": "Gemini launcher",
+      "packageName": "com.google.android.apps.bard",
+      "versionName": "1.0.1009090390",
+      "versionCode": "353",
+      "inputSha256": {
+        "gemini-base.apk": "62f3e9bed2b3d96ac1f32955c76161e49cbd317adf5f75534fe4095b3502ab85"
+      },
+      "validation": [
+        "2026-11-26: Google-signed Play Store base from an arm64 device; five exact package-name strings found",
+        "2026-11-26: default MPP generated a standalone APK; API 37 emulator launched the cloned Google MainActivity"
+      ],
+      "hookCount": 4
+    },
+    {
+      "appName": "Gemini launcher",
+      "packageName": "com.google.android.apps.bard",
+      "versionName": "1.0.1029085851",
+      "versionCode": "361",
+      "inputSha256": {
+        "gemini-base.apk": "cc592b31a4af9b62cc0e170c64ae5470fa0fac7f02bd71f30086f244af9e4f5e",
+        "gemini-base-api28.apk": "2ca0b30785663b61f0770447446c4568bbc7b9f203ea74d34bb83963412581f1"
+      },
+      "validation": [
+        "2026-12-05: two Google-signed XAPK bases, minSdk 28 and 32; five exact Google package strings in each",
+        "2026-12-05: four default patches each; API 31 and 37 emulator launches reached sign-in with Google 17.80.18.ve.arm64"
+      ],
+      "hookCount": 4
+    },
+    {
+      "appName": "Gemini launcher",
+      "packageName": "com.google.android.apps.bard",
+      "versionName": "1.0.958859967",
+      "versionCode": "332",
+      "inputSha256": {
+        "gemini-base.apk": "d080d9d12b78d313bc9bb72f8ee46d131e0d6e30db15901a1a3994a79b969ef6"
+      },
+      "validation": [
+        "2026-09-06: launcher used with verified Google 17.54.18; regenerated DEX matches working build"
+      ],
+      "hookCount": 3
+    },
+    {
+      "appName": "Gemini launcher",
+      "packageName": "com.google.android.apps.bard",
+      "versionName": "1.0.995038376",
+      "versionCode": "345",
+      "inputSha256": {
+        "gemini-base.apk": "af62293b20afe73748ff23eb7de7836f3322b62881291ac88434629cdf58afbe"
+      },
+      "validation": [
+        "2026-11-03: four exact-package references; user confirmed Secure Folder chat send/response after component restoration fix",
+        "2026-11-12: API36 emulator shell UID2000: original Google coexistence, Lens permission-gate before/after and clone launcher routing verified; no account/chat test"
+      ],
+      "hookCount": 4
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.72.17.ve.arm64",
+      "versionCode": "301831138",
+      "inputSha256": {
+        "google-base.apk": "0ecc808f0d4b842f2466e81dfe22a5f1d4ac3ffb66b09d9b7ab204d647711252",
+        "google-xxhdpi.apk": "b886739754516ef87811a16561fb5494e3fec2f087aa21ac93d54d7dafdcbf7d"
+      },
+      "validation": [
+        "2026-11-10: extracted installed original APK; DEX target inspection completed",
+        "2026-11-10: APK/DEX/MPP verification completed; Secure Folder send/response confirmation pending",
+        "2026-11-12: API36 emulator shell UID2000: original Google coexistence, Lens permission-gate before/after and clone launcher routing verified; no account/chat test",
+        "2026-11-12: actual APK first-call/cached/seeded process-name paths verified; old widget receiver DI crash reproduced and fixed"
+      ],
+      "hookCount": 30
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.76.20.ve.arm64",
+      "versionCode": "301838242",
+      "inputSha256": {
+        "google-base.apk": "4e36a04c15fac7fbcbac19bb01783a37391c324498e937cc78b876c0d12b54ae",
+        "google-xxhdpi.apk": "579c60128a50b59deaa47e32cfcdf48f1cdb599503cc0aa40eff242968ae5a28"
+      },
+      "validation": [
+        "2026-11-26: exact Play Store split variant extracted from a Google-signed installation; default MPP applied",
+        "2026-11-26: API 37 emulator installed the base plus four splits; Gemini launched to sign-in",
+        "2026-11-26: AndroidX switch deduplication, haptic delegation, suppression and process restart exercised in the APK",
+        "Authenticated chat, Secure Folder and the conversation warning hook remain unverified for this version"
+      ],
+      "hookCount": 30
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.78.14.ve.arm64",
+      "versionCode": "301841514",
+      "inputSha256": {
+        "google-base.apk": "f000dcd91d81a448904c0284f985b443e05f34d4f96aecb8d5f3cb6d81f121de"
+      },
+      "validation": [
+        "2026-11-26: Google-signed nodpi standalone APK, minSdk 30; DexKit candidates checked against DEX",
+        "2026-11-26: default MPP applied; clone contract and haptic call sites verified",
+        "2026-11-26: API 31 and 37 emulators accepted an in-place update and retained the disabled haptic setting",
+        "2026-11-26: both emulators reached Gemini sign-in; authenticated chat and Samsung Secure Folder remain unverified"
+      ],
+      "hookCount": 31
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.78.15.sa.arm64",
+      "versionCode": "301841543",
+      "inputSha256": {
+        "google-base.apk": "f95148f95eb3480b9f585c238771b854c7319a8556830c80a7e7c0a00c1285b6"
+      },
+      "validation": [
+        "2026-11-30: Google-signed arm64 nodpi APK, minSdk 30; DexKit candidates checked against DEX",
+        "2026-11-30: 13 default patches applied; DEX and manifest verification passed",
+        "2026-11-30: same-key update from 17.78.14.ve.arm64 reached Gemini sign-in on API 31 and 37",
+        "2026-12-11: Enable assistant overlay applied; the same force-enable at runtime opened the Gemini overlay on an Android 13 head unit"
+      ],
+      "hookCount": 31
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.80.18.sa.arm64",
+      "versionCode": "301844619",
+      "inputSha256": {
+        "google-base.apk": "081dad0af428c4b67f95232fb4abe94e78ca2623b9c5eb160dcd178918192ea7"
+      },
+      "validation": [
+        "2026-12-05: Google-signed arm64-v8a nodpi APK, minSdk 30; DexKit and DEX comparison to 17.80.18.ve.arm64",
+        "2026-12-05: 13 default patches and structural verification passed; API 31 and 37 reached Gemini sign-in after a same-key update"
+      ],
+      "hookCount": 31
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.80.18.ve.arm64",
+      "versionCode": "301844614",
+      "inputSha256": {
+        "google-base.apk": "349ac65cbb9e1afbcb1645b5f401110c1773364eb5911e65f8308af7eaeffde3"
+      },
+      "validation": [
+        "2026-12-05: Google-signed nodpi APK, SDK 30; DexKit and static DEX comparison to 17.78.14.ve.arm64",
+        "2026-12-05: 13 default patches and structural verification passed; API 31 and 37 reached Gemini sign-in"
+      ],
+      "hookCount": 31
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.80.19.ve.arm64",
+      "versionCode": "301844642",
+      "inputSha256": {
+        "google-base.apk": "d51dc2d3504cec5cbcf3b84fbf912dba56cd1f854a132e3ed274b433de0703b3"
+      },
+      "validation": [
+        "2026-12-09: Google-signed nodpi APK, SDK 30; DexKit and DEX comparison to 17.80.18.ve.arm64",
+        "2026-12-09: 18 default patches and static checks passed, including the 512 MiB MPP run",
+        "2026-12-09: Android 12 and 17 reached Gemini sign-in with launcher 361"
+      ],
+      "hookCount": 31
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.82.15.sa.arm64",
+      "versionCode": "301847841",
+      "inputSha256": {
+        "google-base.apk": "5f4f900cf3448ec8ec7614d49ab59993b1f2919a517872794e73ba72c1ced2ef"
+      },
+      "validation": [
+        "2026-12-12: Google-signed arm64-v8a nodpi standalone APK, minSdk 30; DexKit and DEX comparison with VE and previous SA inputs",
+        "2026-12-12: 18 default patches and APK verification passed; Android 12 and 17 reached Gemini sign-in and passed grouped haptics and Task history bridge probes"
+      ],
+      "hookCount": 31
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.82.15.ve.arm64",
+      "versionCode": "301847836",
+      "inputSha256": {
+        "google-base.apk": "7f1e8873c2e626c31d12c24cd1cb1237112b8d2256a21d4b53796657ec226ecd",
+        "google-base-split.apk": "84603aa601a3301d34b07fedf9d66db0216f7e3c46aeec5b2450f88a0b4364c4",
+        "google-mdpi.apk": "b13f4b90ebec71c15cf4645518d485442afb924f7c07fc902a5ee5e7d5d76f04"
+      },
+      "validation": [
+        "2026-12-10: Google-signed arm64-v8a standalone APK (API 30) and base + mdpi split (API 32); all 15 original DEX files match",
+        "2026-12-10: 18 default patches and static checks passed; Android 12 upgrade and Android 17 split build reached Gemini sign-in",
+        "2026-12-11: Enable assistant overlay applied and checked statically; not run on a device"
+      ],
+      "hookCount": 31
+    },
+    {
+      "appName": "Google App (AGSA)",
+      "packageName": "com.google.android.googlequicksearchbox",
+      "versionName": "17.82.19.ve.arm64",
+      "versionCode": "301847980",
+      "inputSha256": {
+        "google-base.apk": "7f8dfe817bcc1d81469bcdbce858b704cdae5d90301c8a7fd226b56f2cebf005"
+      },
+      "validation": [
+        "2026-12-12: Google-signed arm64-v8a standalone APK (API 30); DexKit and DEX comparison to 17.82.15.ve.arm64",
+        "Default patches applied; Android 12 and 17 emulator upgrades reach Gemini sign-in with Gemini 1.0.1029085851",
+        "Android 12 and 17 grouped settings probe reproduced missing switches before the fix and verified both afterward"
+      ],
+      "hookCount": 31
+    }
+  ],
+  "discoveryRules": [
+    {
+      "id": "eligibility",
+      "returnType": "java.lang.Object",
+      "parameterCount": "1",
+      "anchors": [
+        "Robin eligibility : is disallowed on Work profile",
+        "Robin eligibility : Work profile is allowed."
+      ]
+    },
+    {
+      "id": "trampoline",
+      "returnType": "java.lang.Object",
+      "parameterCount": "2",
+      "anchors": [
+        "Trampolining to web app for work profile. %s"
+      ]
+    },
+    {
+      "id": "compliance_feature",
+      "returnType": "void",
+      "parameterCount": "2",
+      "anchors": [
+        "Checking for device compliance...",
+        "Feature is disabled!"
+      ]
+    },
+    {
+      "id": "compliance_redirect",
+      "returnType": "java.lang.Object",
+      "parameterCount": "0",
+      "anchors": [
+        "Redirecting to UncertifiedDeviceActivity."
+      ]
+    },
+    {
+      "id": "gms_availability",
+      "returnType": "int",
+      "parameterCount": "2",
+      "anchors": [
+        " requires Google Play services, but their signature is invalid."
+      ]
+    },
+    {
+      "id": "gms_certificate_class",
+      "returnType": "boolean",
+      "parameterCount": "2",
+      "anchors": [
+        "Unable to obtain package certificate history."
+      ]
+    },
+    {
+      "id": "main_process_class",
+      "returnType": "java.lang.String",
+      "parameterCount": "0",
+      "anchors": [
+        "More than 1 custom main process specified"
+      ]
+    },
+    {
+      "id": "runtime_permissions",
+      "returnType": "void",
+      "parameterCount": "1",
+      "anchors": [
+        "ROBIN_MAIN_ACTIVITY_ON_CREATE_END"
+      ]
+    },
+    {
+      "id": "process_name_callers",
+      "returnType": "*",
+      "parameterCount": "*",
+      "anchors": [
+        "com.google.android.googlequicksearchbox:googleapp"
+      ]
+    },
+    {
+      "id": "gemini_haptics_settings_class",
+      "returnType": "java.lang.Object",
+      "parameterCount": "2",
+      "anchors": [
+        "RobinSettingsPreferenceFragment: report problem feedback tap listener"
+      ]
+    },
+    {
+      "id": "gemini_haptics_waveform_player",
+      "returnType": "java.lang.Object",
+      "parameterCount": "1",
+      "anchors": [
+        "Ma-HapticsPlayer-Impl",
+        "Playing haptic feedback"
+      ]
+    },
+    {
+      "id": "gemini_haptics_answer_events",
+      "returnType": "java.lang.Object",
+      "parameterCount": "1",
+      "anchors": [
+        "playing feedback for QueryAnswerStarted",
+        "playing feedback for QueryAnswered"
+      ]
+    },
+    {
+      "id": "conversation_update_receiver",
+      "returnType": "void",
+      "parameterCount": "1",
+      "anchors": [
+        "Not intercepting onMessage of method %s due to non-proto message type!"
+      ]
+    },
+    {
+      "id": "conversation_update_behavior",
+      "returnType": "void",
+      "parameterCount": "0",
+      "anchors": [
+        "SHOW_THREAD_WITH_PUNT"
+      ]
+    },
+    {
+      "id": "gemini_task_switch_flag",
+      "returnType": "*",
+      "parameterCount": "*",
+      "anchors": [
+        "45815656"
+      ]
+    },
+    {
+      "id": "gemini_task_history",
+      "returnType": "java.lang.Object",
+      "parameterCount": "*",
+      "anchors": [
+        "Fetching NonPinned conversations because Pinned request only returned :%s items with null token."
+      ]
+    },
+    {
+      "id": "gemini_task_list_rpc",
+      "returnType": "java.lang.Object",
+      "parameterCount": "*",
+      "anchors": [
+        "ListRemyGoals"
+      ]
+    },
+    {
+      "id": "gemini_fresh_location",
+      "returnType": "java.lang.Object",
+      "parameterCount": "*",
+      "anchors": [
+        "LocationFetcher.fetchFreshLocation"
+      ]
+    },
+    {
+      "id": "gemini_managed_profile_gate",
+      "returnType": "boolean",
+      "parameterCount": "0",
+      "anchors": [
+        "#FCF: Managed profile check status : %s"
+      ]
+    },
+    {
+      "id": "gemini_assistant_activation",
+      "returnType": "java.lang.Object",
+      "parameterCount": "1",
+      "anchors": [
+        "#FCF MA:Tng is force enabled"
+      ]
+    },
+    {
+      "id": "gemini_generated_gif_reader",
+      "returnType": "*",
+      "parameterCount": "*",
+      "anchors": [
+        "45773888"
+      ]
+    },
+    {
+      "id": "gemini_notifications_flag",
+      "returnType": "*",
+      "parameterCount": "*",
+      "anchors": [
+        "45800160"
+      ]
+    },
+    {
+      "id": "gemini_live_guided_vision_flag",
+      "returnType": "*",
+      "parameterCount": "*",
+      "anchors": [
+        "45806255"
+      ]
+    },
+    {
+      "id": "gemini_model_offers_provider",
+      "returnType": "*",
+      "parameterCount": "*",
+      "anchors": [
+        "45808993"
+      ]
+    },
+    {
+      "id": "gemini_model_offers_keys",
+      "returnType": "*",
+      "parameterCount": "*",
+      "anchors": [
+        "45851975"
+      ]
+    },
+    {
+      "id": "gemini_account_avatar",
+      "returnType": "*",
+      "parameterCount": "2",
+      "anchors": [
+        "ACCOUNT_AVATAR_FRAGMENT"
+      ]
+    },
+    {
+      "id": "gemini_primary_locale_assistant",
+      "returnType": "java.lang.Object",
+      "parameterCount": "2",
+      "anchors": [
+        "Setting primary locale to Assistant supported."
+      ]
+    },
+    {
+      "id": "gemini_primary_locale_local",
+      "returnType": "java.lang.Object",
+      "parameterCount": "2",
+      "anchors": [
+        "Setting primary locale to Gemini only."
+      ]
+    },
+    {
+      "id": "gemini_copy_response",
+      "returnType": "*",
+      "parameterCount": "*",
+      "anchors": [
+        "Copied to clipboard"
+      ]
+    },
+    {
+      "id": "gemini_markdown_raw_copy",
+      "returnType": "*",
+      "parameterCount": "*",
+      "anchors": [
+        "markdown",
+        "clipboard"
+      ]
+    }
+  ],
+  "toolsLock": {
+    "morphe": {
+      "version": "2.6.3",
+      "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar",
+      "sha256": "21f8c7a3f92a809d1d0f1927e6cd132eb3c0b5cc044341f55a3892ae90254628",
+      "file": "morphe-desktop.jar"
+    },
+    "morpheApi": {
+      "version": "2.3.0",
+      "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.3.0/morphe-desktop-2.3.0-all.jar",
+      "sha256": "e0e49525e1fbe1108d6cfd7398d39e0cd489c58a753e63653c1e8f11a0099757",
+      "file": "morphe-desktop-api.jar"
+    },
+    "patches": {
+      "version": "2.5.0",
+      "url": "https://github.com/MorpheApp/morphe-patches/releases/download/v2.5.0/patches-2.5.0.mpp",
+      "sha256": "e9add83341dca919f32dc565a52aadbec3abd55cea47745bdc0f7e84a49a0412",
+      "file": "patches.mpp"
+    },
+    "kotlin": {
+      "version": "2.5.0",
+      "url": "https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip",
+      "sha256": "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27",
+      "file": "kotlin-compiler.zip"
+    },
+    "r8": {
+      "version": "9.5.34",
+      "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.5.34/r8-9.5.34.jar",
+      "sha256": "4707833a0187bc2715a0f7da0193954a27e411bfdf2f4ebdd320d35fdb630a35",
+      "file": "r8.jar"
+    }
+  },
+  "legacyInputs": [
+    {
+      "sha256": "0ecc808f0d4b842f2466e81dfe22a5f1d4ac3ffb66b09d9b7ab204d647711252",
+      "file": "google-base.apk"
+    },
+    {
+      "sha256": "b886739754516ef87811a16561fb5494e3fec2f087aa21ac93d54d7dafdcbf7d",
+      "file": "google-xxhdpi.apk"
+    },
+    {
+      "sha256": "af62293b20afe73748ff23eb7de7836f3322b62881291ac88434629cdf58afbe",
+      "file": "gemini-base.apk"
+    }
+  ],
+  "markdownFiles": [
+    {
+      "path": "src/main/kotlin/app/morphe/patches/google/clipboard/GeminiMarkdownCopyPatch.kt",
+      "name": "GeminiMarkdownCopyPatch.kt",
+      "content": "package app.morphe.patches.google.clipboard\n\nimport app.morphe.patcher.Fingerprint\nimport app.morphe.patcher.extensions.InstructionExtensions.instructions\nimport app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction\nimport app.morphe.patcher.methodCall\nimport app.morphe.patcher.patch.bytecodePatch\nimport app.morphe.patcher.util.matchAllMethodIndicesForEach\nimport app.morphe.patches.google.common.VersionHookRegistry\nimport com.android.tools.smali.dexlib2.Opcode\nimport com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction\nimport com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction\n\nprivate const val RUNTIME = \"Lapp/geminipatch/extension/GeminiMarkdownCopy;\"\nprivate const val NEW_PLAIN_TEXT = \"newPlainText(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Landroid/content/ClipData;\"\nprivate const val SET_PRIMARY_CLIP = \"setPrimaryClip(Landroid/content/ClipboardManager;Landroid/content/ClipData;)V\"\n\n/**\n * Converts Android Spanned rich text copied via ClipData.newPlainText / ClipboardManager.setPrimaryClip\n * back into clean Markdown (headings, bold, italic, strikethrough, code, links, quotes, bullets).\n *\n * Plain String payloads pass through untouched. Full server-raw Markdown (tables, code fence\n * language tags, LaTeX math) requires an APK-verified hook on Gemini's response copy handler.\n */\nval geminiMarkdownCopyPatch = bytecodePatch(\n    name = \"Copy Gemini responses as Markdown\",\n    description = \"Converts copied Android Spanned rich text into Markdown (headings, bold, italic, strikethrough, code, links, quotes, lists). Plain strings pass through unchanged.\",\n    default = false\n) {\n    compatibleWith(*VersionHookRegistry.compatibility(\"com.google.android.googlequicksearchbox\"))\n    extendWith(java.util.function.Supplier {\n        checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream(\"extensions/gemini-markdown-copy.bin\"))\n    })\n\n    execute {\n        VersionHookRegistry.requireProfile(packageMetadata)\n        val staticOps = listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)\n        val virtualOps = listOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)\n        var rewritten = 0\n\n        fun rewrite(\n            definingClass: String,\n            name: String,\n            parameters: List<String>,\n            returnType: String,\n            opcodes: List<Opcode>,\n            targetDescriptor: String,\n            expectedRegisters: Int\n        ) {\n            val call = methodCall(\n                definingClass = definingClass,\n                name = name,\n                parameters = parameters,\n                returnType = returnType,\n                opcodes = opcodes\n            )\n            Fingerprint(\n                filters = listOf(call),\n                custom = { _, clazz -> !clazz.type.startsWith(\"Lapp/geminipatch/extension/\") }\n            ).matchAllMethodIndicesForEach(requireMatches = false) { index ->\n                val instruction = instructions[index]\n                val invocation = when (instruction) {\n                    is FiveRegisterInstruction -> {\n                        check(instruction.registerCount == expectedRegisters)\n                        val regs = listOf(\n                            instruction.registerC,\n                            instruction.registerD,\n                            instruction.registerE,\n                            instruction.registerF,\n                            instruction.registerG\n                        ).take(instruction.registerCount).joinToString(\", \") { \"v$it\" }\n                        \"invoke-static {$regs}\"\n                    }\n                    is RegisterRangeInstruction -> {\n                        check(instruction.registerCount == expectedRegisters)\n                        val end = instruction.startRegister + instruction.registerCount - 1\n                        \"invoke-static/range {v${instruction.startRegister} .. v$end}\"\n                    }\n                    else -> error(\"Unexpected clipboard invocation: $instruction\")\n                }\n                replaceInstruction(index, \"$invocation, $RUNTIME->$targetDescriptor\")\n                rewritten++\n            }\n        }\n\n        rewrite(\n            definingClass = \"Landroid/content/ClipData;\",\n            name = \"newPlainText\",\n            parameters = listOf(\"Ljava/lang/CharSequence;\", \"Ljava/lang/CharSequence;\"),\n            returnType = \"Landroid/content/ClipData;\",\n            opcodes = staticOps,\n            targetDescriptor = NEW_PLAIN_TEXT,\n            expectedRegisters = 2\n        )\n        rewrite(\n            definingClass = \"Landroid/content/ClipboardManager;\",\n            name = \"setPrimaryClip\",\n            parameters = listOf(\"Landroid/content/ClipData;\"),\n            returnType = \"V\",\n            opcodes = virtualOps,\n            targetDescriptor = SET_PRIMARY_CLIP,\n            expectedRegisters = 2\n        )\n\n        check(rewritten > 0) { \"No clipboard copy call sites found\" }\n        println(\"[GeminiMarkdownCopy] Redirected $rewritten clipboard call sites to Markdown converter\")\n    }\n}\n"
+    },
+    {
+      "path": "extensions/src/main/java/app/geminipatch/extension/GeminiMarkdownCopy.java",
+      "name": "GeminiMarkdownCopy.java",
+      "content": "package app.geminipatch.extension;\n\nimport android.content.ClipData;\nimport android.content.ClipboardManager;\nimport android.graphics.Typeface;\nimport android.text.Spanned;\nimport android.text.style.BulletSpan;\nimport android.text.style.QuoteSpan;\nimport android.text.style.RelativeSizeSpan;\nimport android.text.style.StrikethroughSpan;\nimport android.text.style.StyleSpan;\nimport android.text.style.TypefaceSpan;\nimport android.text.style.URLSpan;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Locale;\n\n/**\n * Android clipboard bridge for GeminiMarkdownCopyPatch.\n * Preserves plain strings untouched and converts Android Spanned text back into Markdown.\n */\npublic final class GeminiMarkdownCopy {\n    private GeminiMarkdownCopy() {}\n\n    /** Drop-in replacement for ClipData.newPlainText(CharSequence, CharSequence). */\n    public static ClipData newPlainText(CharSequence label, CharSequence text) {\n        return ClipData.newPlainText(label, toMarkdown(text));\n    }\n\n    /** Drop-in replacement for ClipboardManager.setPrimaryClip(ClipData). */\n    public static void setPrimaryClip(ClipboardManager manager, ClipData clip) {\n        if (manager == null) return;\n        manager.setPrimaryClip(convertClip(clip));\n    }\n\n    /**\n     * Helper for APK-verified response copy hooks that hold the original server Markdown string.\n     * Falls back to Spanned-to-Markdown conversion when rawMarkdown is absent or empty.\n     */\n    public static void copyWithRawPreference(\n            ClipboardManager manager,\n            CharSequence label,\n            CharSequence fallback,\n            String rawMarkdown\n    ) {\n        if (manager == null) return;\n        String text = MarkdownRenderer.preferRawMarkdown(rawMarkdown, fallback, extractSpans(fallback));\n        manager.setPrimaryClip(ClipData.newPlainText(label, text));\n    }\n\n    public static CharSequence toMarkdown(CharSequence source) {\n        if (!(source instanceof Spanned)) {\n            return source;\n        }\n        try {\n            List<MarkdownRenderer.SpanRange> spans = extractSpans(source);\n            if (spans.isEmpty()) {\n                return source;\n            }\n            return MarkdownRenderer.render(source, spans);\n        } catch (RuntimeException ignored) {\n            return source;\n        }\n    }\n\n    private static ClipData convertClip(ClipData clip) {\n        if (clip == null || clip.getItemCount() == 0) {\n            return clip;\n        }\n        try {\n            ClipData.Item item = clip.getItemAt(0);\n            if (item == null || item.getUri() != null || item.getIntent() != null) {\n                return clip;\n            }\n            CharSequence text = item.getText();\n            if (!(text instanceof Spanned)) {\n                return clip;\n            }\n            CharSequence converted = toMarkdown(text);\n            if (converted == text) {\n                return clip;\n            }\n            CharSequence label = clip.getDescription() != null ? clip.getDescription().getLabel() : \"\";\n            return ClipData.newPlainText(label, converted);\n        } catch (RuntimeException ignored) {\n            return clip;\n        }\n    }\n\n    private static List<MarkdownRenderer.SpanRange> extractSpans(CharSequence source) {\n        if (!(source instanceof Spanned)) {\n            return new ArrayList<MarkdownRenderer.SpanRange>(0);\n        }\n        Spanned spanned = (Spanned) source;\n        Object[] raw = spanned.getSpans(0, spanned.length(), Object.class);\n        List<MarkdownRenderer.SpanRange> result = new ArrayList<MarkdownRenderer.SpanRange>();\n        if (raw == null) {\n            return result;\n        }\n        for (int i = 0; i < raw.length; i++) {\n            Object span = raw[i];\n            if (span == null) continue;\n            int start = spanned.getSpanStart(span);\n            int end = spanned.getSpanEnd(span);\n            if (start < 0 || end <= start) continue;\n\n            if (span instanceof StyleSpan) {\n                int style = ((StyleSpan) span).getStyle();\n                if (style == Typeface.BOLD_ITALIC) {\n                    result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_BOLD_ITALIC, start, end, null));\n                } else if (style == Typeface.BOLD) {\n                    result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_BOLD, start, end, null));\n                } else if (style == Typeface.ITALIC) {\n                    result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_ITALIC, start, end, null));\n                }\n            } else if (span instanceof StrikethroughSpan) {\n                result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_STRIKE, start, end, null));\n            } else if (span instanceof URLSpan) {\n                String url = ((URLSpan) span).getURL();\n                if (url != null && url.length() > 0) {\n                    result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_LINK, start, end, url));\n                }\n            } else if (span instanceof TypefaceSpan) {\n                String family = ((TypefaceSpan) span).getFamily();\n                if (family != null && family.toLowerCase(Locale.ROOT).contains(\"mono\")) {\n                    result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_CODE, start, end, null));\n                }\n            } else if (span instanceof RelativeSizeSpan) {\n                float size = ((RelativeSizeSpan) span).getSizeChange();\n                if (size >= 1.50f) {\n                    result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_HEADING_1, start, end, null));\n                } else if (size >= 1.28f) {\n                    result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_HEADING_2, start, end, null));\n                } else if (size >= 1.12f) {\n                    result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_HEADING_3, start, end, null));\n                }\n            } else if (span instanceof QuoteSpan) {\n                result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_QUOTE, start, end, null));\n            } else if (span instanceof BulletSpan) {\n                result.add(new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_BULLET, start, end, null));\n            }\n        }\n        return result;\n    }\n}\n"
+    },
+    {
+      "path": "extensions/src/main/java/app/geminipatch/extension/MarkdownRenderer.java",
+      "name": "MarkdownRenderer.java",
+      "content": "package app.geminipatch.extension;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.Comparator;\nimport java.util.List;\n\n/**\n * Pure Java 8 renderer that converts positioned formatting spans back into clean Markdown.\n * Kept free of Android SDK imports so it can be unit-tested on a standard JVM.\n */\npublic final class MarkdownRenderer {\n    public static final int KIND_BOLD = 1;\n    public static final int KIND_ITALIC = 2;\n    public static final int KIND_BOLD_ITALIC = 3;\n    public static final int KIND_STRIKE = 4;\n    public static final int KIND_CODE = 5;\n    public static final int KIND_LINK = 6;\n    public static final int KIND_QUOTE = 7;\n    public static final int KIND_BULLET = 8;\n    public static final int KIND_HEADING_1 = 9;\n    public static final int KIND_HEADING_2 = 10;\n    public static final int KIND_HEADING_3 = 11;\n\n    private MarkdownRenderer() {}\n\n    public static final class SpanRange {\n        public final int kind;\n        public final int start;\n        public final int end;\n        public final String payload;\n\n        public SpanRange(int kind, int start, int end, String payload) {\n            this.kind = kind;\n            this.start = start;\n            this.end = end;\n            this.payload = payload;\n        }\n    }\n\n    /** Returns rawMarkdown when non-empty, otherwise renders fallback with spans. */\n    public static String preferRawMarkdown(String rawMarkdown, CharSequence fallback, List<SpanRange> spans) {\n        if (rawMarkdown != null && rawMarkdown.length() > 0) {\n            return rawMarkdown;\n        }\n        return render(fallback, spans);\n    }\n\n    /** Converts text + extracted spans into Markdown, preserving non-spanned text verbatim. */\n    public static String render(CharSequence source, List<SpanRange> spans) {\n        if (source == null) {\n            return \"\";\n        }\n        String text = source.toString();\n        if (text.length() == 0 || spans == null || spans.isEmpty()) {\n            return text;\n        }\n\n        List<SpanRange> normalized = normalize(spans, text.length());\n        if (normalized.isEmpty()) {\n            return text;\n        }\n\n        // Preserve exact line endings while formatting each line independently for block prefixes.\n        StringBuilder out = new StringBuilder(text.length() + 64);\n        int lineStart = 0;\n        int len = text.length();\n        while (lineStart < len) {\n            int lineEnd = text.indexOf('\\n', lineStart);\n            boolean hasNewline = lineEnd >= 0;\n            if (!hasNewline) {\n                lineEnd = len;\n            }\n            int contentEnd = lineEnd;\n            boolean hasCarriage = contentEnd > lineStart && text.charAt(contentEnd - 1) == '\\r';\n            if (hasCarriage) {\n                contentEnd--;\n            }\n\n            SpanRange multilineCode = findMultilineCode(normalized, lineStart, contentEnd);\n            if (multilineCode != null) {\n                if (multilineCode.start >= lineStart && multilineCode.start <= contentEnd) {\n                    if (multilineCode.start > lineStart) {\n                        out.append(text.substring(lineStart, multilineCode.start));\n                        if (text.charAt(multilineCode.start - 1) != '\\n') {\n                            out.append('\\n');\n                        }\n                    }\n                    int blockEnd = multilineCode.end;\n                    String blockText = text.substring(multilineCode.start, blockEnd);\n                    String fence = fenceFor(blockText);\n                    out.append(fence).append('\\n');\n                    out.append(blockText);\n                    if (!blockText.endsWith(\"\\n\")) {\n                        out.append('\\n');\n                    }\n                    out.append(fence);\n                    lineStart = blockEnd;\n                    if (lineStart < len && text.charAt(lineStart) == '\\r') {\n                        out.append('\\r');\n                        lineStart++;\n                    }\n                    if (lineStart < len && text.charAt(lineStart) == '\\n') {\n                        out.append('\\n');\n                        lineStart++;\n                    }\n                    continue;\n                }\n            }\n\n            String lineText = text.substring(lineStart, contentEnd);\n            int headingLevel = headingLevelForLine(normalized, lineStart, contentEnd);\n            boolean isQuote = hasBlockSpan(normalized, KIND_QUOTE, lineStart, contentEnd);\n            boolean isBullet = hasBlockSpan(normalized, KIND_BULLET, lineStart, contentEnd);\n\n            String prefix = buildLinePrefix(lineText, headingLevel, isQuote, isBullet);\n            String formatted = formatLineInline(\n                    text,\n                    lineStart,\n                    contentEnd,\n                    normalized,\n                    headingLevel > 0\n            );\n            out.append(prefix).append(formatted);\n            if (hasCarriage) {\n                out.append('\\r');\n            }\n            if (hasNewline) {\n                out.append('\\n');\n            }\n            lineStart = hasNewline ? lineEnd + 1 : len;\n        }\n        return out.toString();\n    }\n\n    private static List<SpanRange> normalize(List<SpanRange> spans, int length) {\n        List<SpanRange> clean = new ArrayList<SpanRange>(spans.size());\n        for (int i = 0; i < spans.size(); i++) {\n            SpanRange s = spans.get(i);\n            if (s == null) continue;\n            int start = Math.max(0, Math.min(s.start, length));\n            int end = Math.max(0, Math.min(s.end, length));\n            if (end <= start) continue;\n            if (s.kind == KIND_LINK && (s.payload == null || s.payload.length() == 0)) continue;\n            clean.add(new SpanRange(s.kind, start, end, s.payload));\n        }\n        Collections.sort(clean, new Comparator<SpanRange>() {\n            @Override\n            public int compare(SpanRange a, SpanRange b) {\n                if (a.start != b.start) return a.start - b.start;\n                if (a.end != b.end) return b.end - a.end;\n                return priority(a.kind) - priority(b.kind);\n            }\n        });\n        return clean;\n    }\n\n    private static int priority(int kind) {\n        switch (kind) {\n            case KIND_CODE: return 0;\n            case KIND_LINK: return 1;\n            case KIND_STRIKE: return 2;\n            case KIND_BOLD_ITALIC: return 3;\n            case KIND_BOLD: return 4;\n            case KIND_ITALIC: return 5;\n            default: return 10;\n        }\n    }\n\n    private static SpanRange findMultilineCode(List<SpanRange> spans, int lineStart, int lineEnd) {\n        for (int i = 0; i < spans.size(); i++) {\n            SpanRange s = spans.get(i);\n            if (s.kind == KIND_CODE && s.start <= lineEnd && s.end > lineStart) {\n                if (s.start < lineStart || s.end > lineEnd) {\n                    return s;\n                }\n            }\n        }\n        return null;\n    }\n\n    private static int headingLevelForLine(List<SpanRange> spans, int lineStart, int lineEnd) {\n        if (lineEnd <= lineStart) return 0;\n        int best = 0;\n        for (int i = 0; i < spans.size(); i++) {\n            SpanRange s = spans.get(i);\n            if (s.start <= lineStart && s.end >= lineEnd) {\n                int level = 0;\n                if (s.kind == KIND_HEADING_1) level = 1;\n                else if (s.kind == KIND_HEADING_2) level = 2;\n                else if (s.kind == KIND_HEADING_3) level = 3;\n                if (level > 0 && (best == 0 || level < best)) {\n                    best = level;\n                }\n            }\n        }\n        return best;\n    }\n\n    private static boolean hasBlockSpan(List<SpanRange> spans, int kind, int lineStart, int lineEnd) {\n        if (lineEnd <= lineStart) return false;\n        for (int i = 0; i < spans.size(); i++) {\n            SpanRange s = spans.get(i);\n            if (s.kind == kind && s.start < lineEnd && s.end > lineStart) {\n                return true;\n            }\n        }\n        return false;\n    }\n\n    private static String buildLinePrefix(String lineText, int headingLevel, boolean isQuote, boolean isBullet) {\n        String trimmedLeft = trimLeft(lineText);\n        StringBuilder prefix = new StringBuilder();\n        if (isQuote && !trimmedLeft.startsWith(\">\")) {\n            prefix.append(\"> \");\n        }\n        if (headingLevel > 0 && !startsWithHeadingMarker(trimmedLeft)) {\n            for (int i = 0; i < headingLevel; i++) {\n                prefix.append('#');\n            }\n            prefix.append(' ');\n        } else if (isBullet && !startsWithBulletMarker(trimmedLeft)) {\n            prefix.append(\"- \");\n        }\n        return prefix.toString();\n    }\n\n    private static String trimLeft(String s) {\n        int i = 0;\n        while (i < s.length() && (s.charAt(i) == ' ' || s.charAt(i) == '\\t')) {\n            i++;\n        }\n        return s.substring(i);\n    }\n\n    private static boolean startsWithHeadingMarker(String s) {\n        int i = 0;\n        while (i < s.length() && s.charAt(i) == '#') i++;\n        return i > 0 && i <= 6 && i < s.length() && s.charAt(i) == ' ';\n    }\n\n    private static boolean startsWithBulletMarker(String s) {\n        return s.startsWith(\"- \") || s.startsWith(\"* \") || s.startsWith(\"\\u2022 \")\n                || s.startsWith(\"• \");\n    }\n\n    private static String formatLineInline(\n            String text,\n            int lineStart,\n            int lineEnd,\n            List<SpanRange> allSpans,\n            boolean isHeading\n    ) {\n        if (lineEnd <= lineStart) {\n            return \"\";\n        }\n        // Clip relevant inline spans to this line.\n        List<SpanRange> lineSpans = new ArrayList<SpanRange>();\n        for (int i = 0; i < allSpans.size(); i++) {\n            SpanRange s = allSpans.get(i);\n            if (!isInlineKind(s.kind)) continue;\n            if (s.end <= lineStart || s.start >= lineEnd) continue;\n            int clippedStart = Math.max(s.start, lineStart);\n            int clippedEnd = Math.min(s.end, lineEnd);\n            if (clippedEnd <= clippedStart) continue;\n            // Headings are already emphasized in Markdown; avoid redundant \"# **Title**\".\n            if (isHeading && s.kind == KIND_BOLD && clippedStart == lineStart && clippedEnd == lineEnd) {\n                continue;\n            }\n            lineSpans.add(new SpanRange(s.kind, clippedStart, clippedEnd, s.payload));\n        }\n        if (lineSpans.isEmpty()) {\n            return text.substring(lineStart, lineEnd);\n        }\n\n        // First handle code spans as atomic tokens so markdown syntax inside code is never escaped/doubled.\n        StringBuilder out = new StringBuilder(lineEnd - lineStart + 16);\n        int cursor = lineStart;\n        for (int i = 0; i < lineSpans.size(); i++) {\n            SpanRange s = lineSpans.get(i);\n            if (s.kind != KIND_CODE) continue;\n            if (s.start < cursor) continue;\n            if (s.start > cursor) {\n                out.append(renderNonCodeSegment(text, cursor, s.start, lineSpans));\n            }\n            String code = text.substring(s.start, s.end);\n            out.append(wrapInlineCode(code));\n            cursor = s.end;\n        }\n        if (cursor < lineEnd) {\n            out.append(renderNonCodeSegment(text, cursor, lineEnd, lineSpans));\n        }\n        return out.toString();\n    }\n\n    private static String renderNonCodeSegment(String text, int segStart, int segEnd, List<SpanRange> lineSpans) {\n        if (segEnd <= segStart) return \"\";\n        // Collect non-code spans overlapping this segment, sorted outer-to-inner.\n        List<SpanRange> active = new ArrayList<SpanRange>();\n        for (int i = 0; i < lineSpans.size(); i++) {\n            SpanRange s = lineSpans.get(i);\n            if (s.kind == KIND_CODE) continue;\n            if (s.end <= segStart || s.start >= segEnd) continue;\n            active.add(new SpanRange(s.kind, Math.max(s.start, segStart), Math.min(s.end, segEnd), s.payload));\n        }\n        if (active.isEmpty()) {\n            return text.substring(segStart, segEnd);\n        }\n        return renderRecursive(text, segStart, segEnd, active, 0);\n    }\n\n    private static String renderRecursive(String text, int start, int end, List<SpanRange> spans, int fromIndex) {\n        if (end <= start) return \"\";\n        // Find the first non-overlapping span starting at or after `start` to wrap cleanly.\n        for (int i = fromIndex; i < spans.size(); i++) {\n            SpanRange s = spans.get(i);\n            if (s.start < start || s.start >= end) continue;\n            int spanEnd = Math.min(s.end, end);\n            if (spanEnd <= s.start) continue;\n\n            // Trim whitespace outside emphasis/link markers for valid CommonMark output.\n            int innerStart = s.start;\n            int innerEnd = spanEnd;\n            while (innerStart < innerEnd && Character.isWhitespace(text.charAt(innerStart))) {\n                innerStart++;\n            }\n            while (innerEnd > innerStart && Character.isWhitespace(text.charAt(innerEnd - 1))) {\n                innerEnd--;\n            }\n            if (innerEnd <= innerStart) {\n                continue;\n            }\n\n            StringBuilder out = new StringBuilder();\n            if (s.start > start) {\n                out.append(text.substring(start, s.start));\n            }\n            if (innerStart > s.start) {\n                out.append(text.substring(s.start, innerStart));\n            }\n\n            String inner = renderRecursive(text, innerStart, innerEnd, spans, i + 1);\n            out.append(wrapInlineSpan(s.kind, inner, s.payload));\n\n            if (innerEnd < spanEnd) {\n                out.append(text.substring(innerEnd, spanEnd));\n            }\n            if (spanEnd < end) {\n                out.append(renderRecursive(text, spanEnd, end, spans, i + 1));\n            }\n            return out.toString();\n        }\n        return text.substring(start, end);\n    }\n\n    private static String wrapInlineSpan(int kind, String inner, String payload) {\n        switch (kind) {\n            case KIND_BOLD:\n                return \"**\" + inner + \"**\";\n            case KIND_ITALIC:\n                return \"*\" + inner + \"*\";\n            case KIND_BOLD_ITALIC:\n                return \"***\" + inner + \"***\";\n            case KIND_STRIKE:\n                return \"~~\" + inner + \"~~\";\n            case KIND_LINK:\n                if (payload == null || payload.length() == 0 || inner.equals(payload)) {\n                    return inner;\n                }\n                return \"[\" + inner + \"](\" + payload + \")\";\n            default:\n                return inner;\n        }\n    }\n\n    private static String wrapInlineCode(String code) {\n        int longest = longestBacktickRun(code);\n        int ticks = longest + 1;\n        StringBuilder delim = new StringBuilder(ticks);\n        for (int i = 0; i < ticks; i++) delim.append('`');\n        String d = delim.toString();\n        boolean needsPad = code.startsWith(\"`\") || code.endsWith(\"`\");\n        if (needsPad) {\n            return d + \" \" + code + \" \" + d;\n        }\n        return d + code + d;\n    }\n\n    private static String fenceFor(String block) {\n        int longest = longestBacktickRun(block);\n        int count = Math.max(3, longest + 1);\n        StringBuilder fence = new StringBuilder(count);\n        for (int i = 0; i < count; i++) fence.append('`');\n        return fence.toString();\n    }\n\n    private static int longestBacktickRun(String s) {\n        int best = 0;\n        int current = 0;\n        for (int i = 0; i < s.length(); i++) {\n            if (s.charAt(i) == '`') {\n                current++;\n                if (current > best) best = current;\n            } else {\n                current = 0;\n            }\n        }\n        return best;\n    }\n\n    private static boolean isInlineKind(int kind) {\n        return kind == KIND_BOLD\n                || kind == KIND_ITALIC\n                || kind == KIND_BOLD_ITALIC\n                || kind == KIND_STRIKE\n                || kind == KIND_CODE\n                || kind == KIND_LINK;\n    }\n}\n"
+    },
+    {
+      "path": "scripts/java/VerifyMarkdownCopy.java",
+      "name": "VerifyMarkdownCopy.java",
+      "content": "package app.geminipatch.extension;\n\nimport java.util.Arrays;\nimport java.util.Collections;\nimport java.util.List;\n\n/** Standalone JVM verification for MarkdownRenderer (no Android SDK required). */\npublic final class VerifyMarkdownCopy {\n    public static void main(String[] args) {\n        // Plain string passthrough\n        assertEq(\"plain text\", MarkdownRenderer.render(\"plain text\", Collections.<MarkdownRenderer.SpanRange>emptyList()));\n        assertEq(\"\", MarkdownRenderer.render(null, null));\n\n        // Raw Markdown preference\n        assertEq(\n                \"| A | B |\\n| - | - |\",\n                MarkdownRenderer.preferRawMarkdown(\"| A | B |\\n| - | - |\", \"A B\", Collections.<MarkdownRenderer.SpanRange>emptyList())\n        );\n\n        // Bold, italic, bold-italic, strikethrough with trailing space trimming\n        String styles = \"Hello bold and italic and both and gone\";\n        List<MarkdownRenderer.SpanRange> styleSpans = Arrays.asList(\n                new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_BOLD, 6, 11, null),\n                new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_ITALIC, 15, 21, null),\n                new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_BOLD_ITALIC, 26, 30, null),\n                new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_STRIKE, 35, 39, null)\n        );\n        assertEq(\n                \"Hello **bold** and *italic* and ***both*** and ~~gone~~\",\n                MarkdownRenderer.render(styles, styleSpans)\n        );\n\n        // Inline code with embedded backtick\n        String codeLine = \"Run a`b now\";\n        assertEq(\n                \"Run ``a`b`` now\",\n                MarkdownRenderer.render(codeLine, Collections.singletonList(\n                        new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_CODE, 4, 7, null)\n                ))\n        );\n\n        // Multiline fenced code block\n        String multi = \"Example:\\nint x = 1;\\nint y = 2;\\nDone\";\n        assertEq(\n                \"Example:\\n```\\nint x = 1;\\nint y = 2;\\n```\\nDone\",\n                MarkdownRenderer.render(multi, Collections.singletonList(\n                        new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_CODE, 9, 30, null)\n                ))\n        );\n\n        // Link span\n        String linkText = \"Visit Morphe today\";\n        assertEq(\n                \"Visit [Morphe](https://morphe.software) today\",\n                MarkdownRenderer.render(linkText, Collections.singletonList(\n                        new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_LINK, 6, 12, \"https://morphe.software\")\n                ))\n        );\n\n        // Heading strips redundant whole-line bold; quote & bullet prefixes apply once\n        String blocks = \"Title\\nSub\\nPoint\\nQuote\";\n        List<MarkdownRenderer.SpanRange> blockSpans = Arrays.asList(\n                new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_HEADING_1, 0, 5, null),\n                new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_BOLD, 0, 5, null),\n                new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_HEADING_2, 6, 9, null),\n                new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_BULLET, 10, 15, null),\n                new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_QUOTE, 16, 21, null)\n        );\n        assertEq(\n                \"# Title\\n## Sub\\n- Point\\n> Quote\",\n                MarkdownRenderer.render(blocks, blockSpans)\n        );\n\n        // Nested link + bold (link wraps bold per renderer priority)\n        String nested = \"Read docs here\";\n        assertEq(\n                \"Read [**docs**](https://example.com) here\",\n                MarkdownRenderer.render(nested, Arrays.asList(\n                        new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_BOLD, 5, 9, null),\n                        new MarkdownRenderer.SpanRange(MarkdownRenderer.KIND_LINK, 5, 9, \"https://example.com\")\n                ))\n        );\n\n        System.out.println(\"VerifyMarkdownCopy passed\");\n    }\n\n    private static void assertEq(String expected, String actual) {\n        if (!expected.equals(actual)) {\n            throw new AssertionError(\"Expected:\\n\" + expected + \"\\nActual:\\n\" + actual);\n        }\n    }\n}\n"
+    },
+    {
+      "path": "docs/hook-analysis-markdown-copy.md",
+      "name": "hook-analysis-markdown-copy.md",
+      "content": "# Copy Gemini Responses as Markdown\n\nThis patch adds opt-in Markdown preservation when copying Gemini responses from the patched Google App (`com.google.android.googlequicksearchbox`).\n\n## What is included\n\n- `src/main/kotlin/app/morphe/patches/google/clipboard/GeminiMarkdownCopyPatch.kt`\n  - Morphe patch: **Copy Gemini responses as Markdown** (`default = false`).\n  - Rewrites `ClipData.newPlainText(CharSequence, CharSequence)` and `ClipboardManager.setPrimaryClip(ClipData)` call sites (skipping `Lapp/geminipatch/extension/`) to route through `GeminiMarkdownCopy`.\n- `extensions/src/main/java/app/geminipatch/extension/GeminiMarkdownCopy.java`\n  - Thin Android bridge that leaves plain `String` payloads untouched and extracts formatting spans from `Spanned` clipboard payloads (`StyleSpan`, `StrikethroughSpan`, `URLSpan`, monospace `TypefaceSpan`, `RelativeSizeSpan`, `QuoteSpan`, `BulletSpan`).\n  - Includes `copyWithRawPreference(ClipboardManager, CharSequence, CharSequence, String)` for wiring an APK-verified hook that holds the server's raw Markdown string directly.\n- `extensions/src/main/java/app/geminipatch/extension/MarkdownRenderer.java`\n  - Pure Java 8 span-to-Markdown renderer (zero Android SDK dependencies).\n  - Handles headings (`#`, `##`, `###`), bold (`**`), italic (`*`), bold-italic (`***`), strikethrough (`~~`), inline code (with dynamic backtick escaping), multiline fenced code blocks, links (`[label](url)`), quotes (`> `), bullet lists (`- `), and CommonMark whitespace trimming outside emphasis markers.\n- `scripts/java/VerifyMarkdownCopy.java`\n  - Standalone JVM unit test executed automatically by `scripts/compile-patches.sh`.\n\n## Important limitation for exact web-app parity\n\nConverting `Spanned` text recovers formatting **only when Gemini puts a `Spanned` object onto the clipboard**. If Gemini's Copy button strips Markdown into a plain `String` *before* calling `ClipData.newPlainText`, syntax that was already dropped (such as Markdown tables `| a | b |`, code fence language tags like ```` ```python ````, or LaTeX `$...$`) cannot be reconstructed from the clipboard alone.\n\nTo get **exact web-app raw Markdown** from a specific Google App APK:\n\n1. Run discovery or search against your local original `google-base.apk` (never commit APKs):\n   ```sh\n   scripts/inspect-hooks.sh inputs/google-base.apk search 'newPlainText'\n   scripts/inspect-hooks.sh inputs/google-base.apk search 'Copied to clipboard'\n   scripts/discover-hooks.sh inputs/google-base.apk\n   ```\n2. Inspect the Copy button handler to locate the response model / protobuf field containing the unrendered Markdown string.\n3. Add the verified class, method, and field to the matching version file under `src/main/kotlin/app/morphe/patches/google/common/versions/` and call `GeminiMarkdownCopy.copyWithRawPreference(clipboard, label, fallback, rawMarkdown)`.\n4. Build and verify:\n   ```sh\n   scripts/compile-patches.sh\n   scripts/build-mpp.sh\n   scripts/check-hook-profiles.sh\n   ```\n"
+    }
+  ]
+}
