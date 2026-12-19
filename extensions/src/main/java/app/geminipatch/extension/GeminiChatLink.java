@@ -27,6 +27,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -76,6 +78,7 @@ public final class GeminiChatLink {
     private static final String KEY_SAVED_CHATS = "saved_chats_v1";
     private static final String KEY_LAST_WEB_SYNC = "last_web_sync_ms";
     private static final String VIEW_TAG = "morphe_gemini_chat_link_btn";
+    private static final String SPEED_PILL_TAG = "morphe_gemini_speed_pill";
     private static final String GEMINI_WEB_URL = "https://gemini.google.com/app";
     private static final int MAX_SAVED = 300;
     private static final String JS_BRIDGE_NAME = "MorpheGeminiHistory";
@@ -400,6 +403,40 @@ public final class GeminiChatLink {
         params.rightMargin = marginRightPx;
         root.addView(btn, params);
 
+        final int pillW = dp(activity, 40);
+        final int pillH = dp(activity, 20);
+        final TextView speedPill = new TextView(activity);
+        speedPill.setTag(SPEED_PILL_TAG);
+        speedPill.setText(formatSpeed(getListenSpeed(activity)));
+        speedPill.setTextColor(Color.rgb(210, 224, 252));
+        speedPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        speedPill.setGravity(Gravity.CENTER);
+        speedPill.setContentDescription("Gemini Listen playback speed");
+        speedPill.setAlpha(0.78f);
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setCornerRadius(dp(activity, 10));
+        pillBg.setColor(Color.argb(220, 26, 28, 32));
+        pillBg.setStroke(dp(activity, 1), Color.argb(120, 138, 180, 248));
+        speedPill.setBackground(pillBg);
+        speedPill.setElevation(dp(activity, 5));
+
+        final FrameLayout.LayoutParams pillParams = new FrameLayout.LayoutParams(pillW, pillH);
+        pillParams.gravity = Gravity.TOP | Gravity.END;
+        pillParams.topMargin = initialTop + sizePx + dp(activity, 4);
+        pillParams.rightMargin = marginRightPx;
+        root.addView(speedPill, pillParams);
+
+        speedPill.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showListenSpeedDialog(activity, new Runnable() {
+                    @Override public void run() {
+                        speedPill.setText(formatSpeed(getListenSpeed(activity)));
+                    }
+                });
+            }
+        });
+
         final int touchSlop = dp(activity, 8);
         final Handler longPressHandler = new Handler(Looper.getMainLooper());
         btn.setOnTouchListener(new View.OnTouchListener() {
@@ -439,9 +476,12 @@ public final class GeminiChatLink {
                         if (Math.abs(dy) > touchSlop) {
                             dragged = true;
                             longPressHandler.removeCallbacks(longPressRunnable);
-                            int maxTop = Math.max(dp(activity, 64), root.getHeight() - sizePx - dp(activity, 80));
-                            params.topMargin = clamp((int) (startTop + dy), dp(activity, 48), maxTop);
+                            int maxTop = Math.max(dp(activity, 64), root.getHeight() - sizePx - pillH - dp(activity, 84));
+                            int nextTop = clamp((int) (startTop + dy), dp(activity, 48), maxTop);
+                            params.topMargin = nextTop;
                             btn.setLayoutParams(params);
+                            pillParams.topMargin = nextTop + sizePx + dp(activity, 4);
+                            speedPill.setLayoutParams(pillParams);
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
@@ -571,7 +611,7 @@ public final class GeminiChatLink {
                 @Override
                 public void onClick(View v) {
                     dialog.dismiss();
-                    openWebHistoryDialog(activity, buildUrl(currentId));
+                    showOpenChoiceDialog(activity, buttonView, currentId, "Chat " + shortId(currentId));
                 }
             });
             activeBar.addView(openBtn, openLp);
@@ -638,8 +678,7 @@ public final class GeminiChatLink {
                     ChatEntry selected = filtered.get(position);
                     activeChatId = selected.id;
                     dialog.dismiss();
-                    // Tap directly opens the conversation right inside the in-app WebView!
-                    openWebHistoryDialog(activity, buildUrl(selected.id));
+                    showEntryActions(activity, buttonView, selected);
                 }
             }
         });
@@ -671,7 +710,20 @@ public final class GeminiChatLink {
                 showAddUrlDialog(activity, buttonView);
             }
         });
-        footer.addView(addBtn, weightedButtonLp(dp(activity, 4)));
+        footer.addView(addBtn, weightedButtonLp(dp(activity, 3)));
+
+        final Button speedBtn = makeSmallButton(activity, "\uD83D\uDD0A " + formatSpeed(getListenSpeed(activity)), Color.rgb(54, 72, 102));
+        speedBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showListenSpeedDialog(activity, new Runnable() {
+                    @Override public void run() {
+                        speedBtn.setText("\uD83D\uDD0A " + formatSpeed(getListenSpeed(activity)));
+                    }
+                });
+            }
+        });
+        footer.addView(speedBtn, weightedButtonLp(dp(activity, 3)));
 
         Button moreBtn = makeSmallButton(activity, "Tools \u22EE", Color.rgb(48, 54, 66));
         moreBtn.setOnClickListener(new View.OnClickListener() {
@@ -681,21 +733,17 @@ public final class GeminiChatLink {
                 showToolsMenu(activity, buttonView, all.size());
             }
         });
-        footer.addView(moreBtn, weightedButtonLp(dp(activity, 4)));
+        footer.addView(moreBtn, weightedButtonLp(dp(activity, 3)));
 
-        Button browserBtn = makeSmallButton(activity, "Browser \u2197", Color.rgb(48, 54, 66));
+        Button browserBtn = makeSmallButton(activity, "Web \u2197", Color.rgb(48, 54, 66));
         browserBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openUrl(activity, GEMINI_WEB_URL); }
         });
-        footer.addView(browserBtn, weightedButtonLp(dp(activity, 4)));
+        footer.addView(browserBtn, weightedButtonLp(dp(activity, 3)));
 
         root.addView(footer);
         dialog.setContentView(root);
-        Window win = dialog.getWindow();
-        if (win != null) {
-            win.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-            win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        }
+        applyEdgeToEdgeInsets(dialog, root, header, footer, dp(activity, 12), dp(activity, 10), pad);
         dialog.show();
     }
 
@@ -703,6 +751,10 @@ public final class GeminiChatLink {
         final List<String> labels = new ArrayList<String>();
         final List<Runnable> actions = new ArrayList<Runnable>();
 
+        labels.add("Listen playback speed (" + formatSpeed(getListenSpeed(activity)) + ")");
+        actions.add(new Runnable() {
+            @Override public void run() { showListenSpeedDialog(activity, null); }
+        });
         labels.add("Open Gems / Skills on Web");
         actions.add(new Runnable() {
             @Override public void run() { openWebHistoryDialog(activity, "https://gemini.google.com/gems/view"); }
@@ -726,9 +778,13 @@ public final class GeminiChatLink {
                 }
             });
         }
-        labels.add("Hide button until restart");
+        labels.add("Hide buttons until restart");
         actions.add(new Runnable() {
-            @Override public void run() { if (buttonView != null) buttonView.setVisibility(View.GONE); }
+            @Override public void run() {
+                if (buttonView != null) buttonView.setVisibility(View.GONE);
+                View pill = findTaggedView(activity, SPEED_PILL_TAG);
+                if (pill != null) pill.setVisibility(View.GONE);
+            }
         });
 
         CharSequence[] items = labels.toArray(new CharSequence[labels.size()]);
@@ -801,8 +857,14 @@ public final class GeminiChatLink {
         Button syncBtn = makeSmallButton(activity, "\u2193 Sync", Color.rgb(46, 125, 86));
         LinearLayout.LayoutParams syncLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        syncLp.leftMargin = dp(activity, 6);
+        syncLp.leftMargin = dp(activity, 5);
         bar.addView(syncBtn, syncLp);
+
+        final Button webSpeedBtn = makeSmallButton(activity, formatSpeed(getListenSpeed(activity)), Color.rgb(54, 72, 102));
+        LinearLayout.LayoutParams spdLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        spdLp.leftMargin = dp(activity, 5);
+        bar.addView(webSpeedBtn, spdLp);
 
         View spacer = new View(activity);
         bar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
@@ -943,6 +1005,7 @@ public final class GeminiChatLink {
                     String hex = extractAnyChatId(url);
                     if (hex != null) activeChatId = hex;
                     statusText.setText("Gemini Web ready \u2022 Open sidebar & tap \u2193 Sync to save list");
+                    applyWebViewSpeed(webView, getListenSpeed(activity));
                     mainHandler.postDelayed(runScrape, 1800);
                     mainHandler.postDelayed(runScrape, 4500);
                 }
@@ -978,6 +1041,19 @@ public final class GeminiChatLink {
                 manualSyncRequested.set(true);
                 statusText.setText("Scanning sidebar for chats...");
                 mainHandler.post(runScrape);
+            }
+        });
+
+        webSpeedBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showListenSpeedDialog(activity, new Runnable() {
+                    @Override public void run() {
+                        float sp = getListenSpeed(activity);
+                        webSpeedBtn.setText(formatSpeed(sp));
+                        applyWebViewSpeed(webView, sp);
+                    }
+                });
             }
         });
 
@@ -1023,28 +1099,246 @@ public final class GeminiChatLink {
         root.addView(webView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         dialog.setContentView(root);
-        Window win = dialog.getWindow();
-        if (win != null) {
-            win.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-            win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        }
+        applyEdgeToEdgeInsets(dialog, root, bar, null, dp(activity, 8), 0, pad);
         dialog.show();
         webView.loadUrl(startUrl);
     }
 
-    private static View findButtonView(Activity activity) {
+    /**
+     * Prevents full-screen dialogs from overlapping the status bar, camera cutout,
+     * navigation bar, or soft keyboard on Android 16 (edge-to-edge enforced).
+     */
+    @SuppressWarnings("deprecation")
+    private static void applyEdgeToEdgeInsets(
+            Dialog dialog,
+            final View root,
+            final View header,
+            final View footer,
+            final int headerBaseTop,
+            final int footerBaseBottom,
+            final int sideBase
+    ) {
+        final int barColor = Color.rgb(26, 28, 33);
+        Window win = dialog.getWindow();
+        if (win != null) {
+            win.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+            win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            try {
+                win.setStatusBarColor(barColor);
+                win.setNavigationBarColor(barColor);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    win.setDecorFitsSystemWindows(false);
+                    WindowInsetsController controller = win.getInsetsController();
+                    if (controller != null) {
+                        int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                        controller.setSystemBarsAppearance(0, mask);
+                    }
+                } else {
+                    int flags = win.getDecorView().getSystemUiVisibility();
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    win.getDecorView().setSystemUiVisibility(flags);
+                }
+            } catch (RuntimeException ignored) {}
+        }
+
+        // Immediate fallback padding before the first WindowInsets dispatch (important on MIUI/HyperOS).
+        final int fallbackTop = getSystemDimenPx(root.getContext(), "status_bar_height");
+        final int fallbackBottom = getSystemDimenPx(root.getContext(), "navigation_bar_height");
+        if (header != null && fallbackTop > 0) {
+            header.setPadding(sideBase, headerBaseTop + fallbackTop, sideBase, header.getPaddingBottom());
+        }
+        if (footer != null && fallbackBottom > 0) {
+            footer.setPadding(sideBase, footer.getPaddingTop(), sideBase, footerBaseBottom + fallbackBottom);
+        } else if (fallbackBottom > 0) {
+            root.setPadding(0, 0, 0, fallbackBottom);
+        }
+
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                int top;
+                int bottom;
+                int left;
+                int right;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    android.graphics.Insets sys = insets.getInsets(
+                            WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                    top = sys.top;
+                    left = sys.left;
+                    right = sys.right;
+                    bottom = Math.max(sys.bottom, ime.bottom);
+                } else {
+                    top = insets.getSystemWindowInsetTop();
+                    left = insets.getSystemWindowInsetLeft();
+                    right = insets.getSystemWindowInsetRight();
+                    bottom = insets.getSystemWindowInsetBottom();
+                }
+                if (header != null) {
+                    header.setPadding(sideBase + left, headerBaseTop + top, sideBase + right, header.getPaddingBottom());
+                }
+                if (footer != null) {
+                    footer.setPadding(sideBase + left, footer.getPaddingTop(), sideBase + right, footerBaseBottom + bottom);
+                } else {
+                    v.setPadding(left, header == null ? top : 0, right, bottom);
+                }
+                return insets;
+            }
+        });
+        root.requestApplyInsets();
+    }
+
+    private static int getSystemDimenPx(Context context, String name) {
+        try {
+            int id = context.getResources().getIdentifier(name, "dimen", "android");
+            return id > 0 ? context.getResources().getDimensionPixelSize(id) : 0;
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
+    }
+
+    private static void showOpenChoiceDialog(final Activity activity, final View buttonView, final String hexId, final String title) {
+        final String[] options = new String[] {
+                "Open in Gemini (Morphe)",
+                "Open in browser",
+                "Open in Gemini Web (in-app)",
+                "Copy link"
+        };
+        new AlertDialog.Builder(activity)
+                .setTitle(title)
+                .setItems(options, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (which == 0) {
+                            openInGeminiMorpheApp(activity, hexId);
+                        } else if (which == 1) {
+                            openInBrowser(activity, buildUrl(hexId));
+                        } else if (which == 2) {
+                            openWebHistoryDialog(activity, buildUrl(hexId));
+                        } else {
+                            copyChatUrl(activity, hexId, null);
+                        }
+                    }
+                })
+                .setNegativeButton("Back", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { showHistoryDialog(activity, buttonView); }
+                })
+                .show();
+    }
+
+    private static float getListenSpeed(Context context) {
+        try {
+            Object val = Class.forName("app.geminipatch.extension.GeminiListenSpeed")
+                    .getMethod("getSpeed", Context.class)
+                    .invoke(null, context);
+            if (val instanceof Float) return ((Float) val).floatValue();
+        } catch (Throwable ignored) {}
+        try {
+            return context.getApplicationContext()
+                    .getSharedPreferences("gemini_listen_speed_prefs", Context.MODE_PRIVATE)
+                    .getFloat("speed_f", 1.0f);
+        } catch (RuntimeException ignored) {
+            return 1.0f;
+        }
+    }
+
+    private static void setListenSpeed(Context context, float speed) {
+        boolean handled = false;
+        try {
+            Class.forName("app.geminipatch.extension.GeminiListenSpeed")
+                    .getMethod("setSpeed", Context.class, float.class)
+                    .invoke(null, context, Float.valueOf(speed));
+            handled = true;
+        } catch (Throwable ignored) {}
+        if (!handled) {
+            try {
+                context.getApplicationContext()
+                        .getSharedPreferences("gemini_listen_speed_prefs", Context.MODE_PRIVATE)
+                        .edit()
+                        .putFloat("speed_f", speed)
+                        .apply();
+            } catch (RuntimeException ignored) {}
+        }
+    }
+
+    private static String formatSpeed(float speed) {
+        if (Math.abs(speed - Math.round(speed)) < 0.01f) {
+            return String.format(Locale.US, "%dx", Integer.valueOf(Math.round(speed)));
+        }
+        if (Math.abs(speed * 10f - Math.round(speed * 10f)) < 0.05f) {
+            return String.format(Locale.US, "%.1fx", Float.valueOf(speed));
+        }
+        return String.format(Locale.US, "%.2fx", Float.valueOf(speed));
+    }
+
+    private static void showListenSpeedDialog(final Activity activity, final Runnable onUpdated) {
+        final float[] presets = new float[] { 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f };
+        float current = getListenSpeed(activity);
+        String[] labels = new String[presets.length];
+        int checked = 1;
+        for (int i = 0; i < presets.length; i++) {
+            labels[i] = formatSpeed(presets[i]) + (Math.abs(presets[i] - 1.0f) < 0.01f ? " (Normal)" : "");
+            if (Math.abs(presets[i] - current) < 0.05f) checked = i;
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle("Listen Playback Speed")
+                .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        float chosen = presets[which];
+                        setListenSpeed(activity, chosen);
+                        View pill = findTaggedView(activity, SPEED_PILL_TAG);
+                        if (pill instanceof TextView) {
+                            ((TextView) pill).setText(formatSpeed(chosen));
+                        }
+                        Toast.makeText(activity, "Listen speed: " + formatSpeed(chosen), Toast.LENGTH_SHORT).show();
+                        if (onUpdated != null) onUpdated.run();
+                        dialog.dismiss();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private static void applyWebViewSpeed(WebView webView, float speed) {
+        if (webView == null) return;
+        String js = "(function(r){try{"
+                + "window.__morpheListenSpeed=r;"
+                + "if(!window.__morpheSpeedHooked){"
+                + "window.__morpheSpeedHooked=1;"
+                + "var orig=HTMLMediaElement.prototype.play;"
+                + "HTMLMediaElement.prototype.play=function(){"
+                + "try{if(window.__morpheListenSpeed)this.playbackRate=window.__morpheListenSpeed;}catch(e){}"
+                + "return orig.apply(this,arguments);};"
+                + "}"
+                + "var els=document.querySelectorAll('audio,video');"
+                + "for(var i=0;i<els.length;i++){try{els[i].playbackRate=r;}catch(e){}}"
+                + "}catch(e){}})(" + String.format(Locale.US, "%.2f", Float.valueOf(speed)) + ")";
+        try {
+            webView.evaluateJavascript(js, null);
+        } catch (Throwable ignored) {}
+    }
+
+    private static View findTaggedView(Activity activity, String tag) {
         try {
             View content = activity.findViewById(android.R.id.content);
-            return content != null ? content.findViewWithTag(VIEW_TAG) : null;
+            return content != null ? content.findViewWithTag(tag) : null;
         } catch (RuntimeException ignored) {
             return null;
         }
     }
 
+    private static View findButtonView(Activity activity) {
+        return findTaggedView(activity, VIEW_TAG);
+    }
+
     private static void showEntryActions(final Activity activity, final View buttonView, final ChatEntry entry) {
         final String[] options = new String[] {
-                "Open in app (WebView)",
+                "Open in Gemini (Morphe)",
                 "Open in browser",
+                "Open in Gemini Web (in-app)",
                 "Copy link",
                 "Copy as Markdown link",
                 entry.starred ? "Unstar / unpin" : "Star / pin to top",
@@ -1059,28 +1353,32 @@ public final class GeminiChatLink {
                         switch (which) {
                             case 0:
                                 activeChatId = entry.id;
-                                openWebHistoryDialog(activity, buildUrl(entry.id));
+                                openInGeminiMorpheApp(activity, entry.id);
                                 break;
                             case 1:
                                 activeChatId = entry.id;
-                                openUrl(activity, buildUrl(entry.id));
+                                openInBrowser(activity, buildUrl(entry.id));
                                 break;
                             case 2:
                                 activeChatId = entry.id;
-                                copyChatUrl(activity, entry.id, null);
+                                openWebHistoryDialog(activity, buildUrl(entry.id));
                                 break;
                             case 3:
                                 activeChatId = entry.id;
-                                copyMarkdownLink(activity, entry.id);
+                                copyChatUrl(activity, entry.id, null);
                                 break;
                             case 4:
+                                activeChatId = entry.id;
+                                copyMarkdownLink(activity, entry.id);
+                                break;
+                            case 5:
                                 toggleStar(activity, entry.id);
                                 showHistoryDialog(activity, buttonView);
                                 break;
-                            case 5:
+                            case 6:
                                 showRenameDialog(activity, buttonView, entry);
                                 break;
-                            case 6:
+                            case 7:
                                 deleteEntry(activity, entry.id);
                                 showHistoryDialog(activity, buttonView);
                                 break;
@@ -1223,7 +1521,7 @@ public final class GeminiChatLink {
                     : ("manual".equals(entry.source) ? "Saved"
                     : ("active".equals(entry.source) ? "Recent ID" : "App"));
             meta.setText(srcLabel + " \u2022 " + shortId(entry.id) + " \u2022 " + formatTime(entry.updatedMs)
-                    + "  (tap to open, hold for options)");
+                    + "  (tap for options)");
             meta.setTextColor(Color.rgb(138, 148, 164));
             return row;
         }
@@ -1317,6 +1615,66 @@ public final class GeminiChatLink {
             cm.setPrimaryClip(ClipData.newPlainText(label, text));
         }
         Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Opens a chat natively inside this Gemini (Morphe) clone via its deep link handler. */
+    private static void openInGeminiMorpheApp(Activity activity, String id) {
+        String hex = normalizeChatId(id);
+        if (hex == null) hex = normalizeHex(id);
+        String pkg = activity.getPackageName();
+        String[] candidates = new String[] {
+                "https://gemini.google.com/app/" + (hex != null ? hex : id),
+                "https://gemini.google.com/app/c_" + (hex != null ? hex : id)
+        };
+        android.content.pm.PackageManager pm = activity.getPackageManager();
+        for (int i = 0; i < candidates.length; i++) {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(candidates[i]));
+                intent.addCategory(Intent.CATEGORY_DEFAULT);
+                intent.addCategory(Intent.CATEGORY_BROWSABLE);
+                intent.setPackage(pkg);
+                android.content.pm.ResolveInfo ri = pm.resolveActivity(intent, 0);
+                if (ri != null && ri.activityInfo != null) {
+                    intent.setClassName(ri.activityInfo.packageName, ri.activityInfo.name);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    Log.i(TAG, "Opening chat natively via " + ri.activityInfo.name);
+                    activity.startActivity(intent);
+                    return;
+                }
+            } catch (RuntimeException failure) {
+                Log.i(TAG, "Native deep link candidate[" + i + "] failed: " + failure.getClass().getSimpleName());
+            }
+        }
+        Toast.makeText(activity, "This clone has no native chat deep link; opening in-app", Toast.LENGTH_LONG).show();
+        openWebHistoryDialog(activity, buildUrl(hex != null ? hex : id));
+    }
+
+    /** Opens a URL in an actual web browser, skipping Google/Gemini app link handlers. */
+    private static void openInBrowser(Context context, String url) {
+        try {
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            Intent probe = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"));
+            probe.addCategory(Intent.CATEGORY_BROWSABLE);
+            List<android.content.pm.ResolveInfo> browsers = pm.queryIntentActivities(probe, 0);
+            String selfPkg = context.getPackageName();
+            if (browsers != null) {
+                for (android.content.pm.ResolveInfo ri : browsers) {
+                    if (ri.activityInfo == null) continue;
+                    String bp = ri.activityInfo.packageName;
+                    if (bp == null || bp.equals(selfPkg)
+                            || bp.equals("com.google.android.googlequicksearchbox")
+                            || bp.equals("com.google.android.apps.bard")) {
+                        continue;
+                    }
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    intent.setPackage(bp);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(intent);
+                    return;
+                }
+            }
+        } catch (RuntimeException ignored) {}
+        openUrl(context, url);
     }
 
     private static void openUrl(Context context, String url) {

@@ -40,6 +40,7 @@ markdown_cp="$extension_dir/gemini-markdown-copy.bin/classes"
 javac -cp "$markdown_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyMarkdownCopy.java"
 "$JAVA" -cp "$extension_dir/tests:$markdown_cp" app.geminipatch.extension.VerifyMarkdownCopy
 build_extension GeminiChatLink.java gemini-chat-link.bin
+build_extension GeminiListenSpeed.java gemini-listen-speed.bin
 build_extension PatchPair.java patch-pair.bin "$extension_dir/labels/PairText.java"
 pair_cp="$extension_dir/patch-pair.bin/classes:$android_jar"
 javac -cp "$pair_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyPatchPair.java"
