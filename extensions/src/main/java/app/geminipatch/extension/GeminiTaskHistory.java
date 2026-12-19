@@ -85,6 +85,7 @@ public final class GeminiTaskHistory {
         final List<Object> goals = new ArrayList<>();
         final List<Object> extraRows = new ArrayList<>();
         final List<Object[]> fallbackCandidates = new ArrayList<>();
+        int primaryRegularCount = 0;
         Object historyPage;
         Object fallbackChatToken;
 
@@ -144,8 +145,15 @@ public final class GeminiTaskHistory {
         }
 
         boolean supportsFilter() {
-            return "ALL".equals(filter) || "READY".equals(filter) ||
-                    "NEEDS_ATTENTION".equals(filter) || "IN_PROGRESS".equals(filter);
+            return !"PINNED".equalsIgnoreCase(filter) && !"NONE".equalsIgnoreCase(filter);
+        }
+
+        boolean shouldTryRegularFallback(int regularCount) {
+            if ("READY".equals(filter) || "NEEDS_ATTENTION".equals(filter)
+                    || "IN_PROGRESS".equals(filter) || "PINNED".equalsIgnoreCase(filter)) {
+                return false;
+            }
+            return regularCount <= 2;
         }
 
         Object continuation(Receive receive) {
@@ -173,13 +181,13 @@ public final class GeminiTaskHistory {
             if (!binding.type("historyPageClass").isInstance(outcome)) return outcome;
             historyPage = outcome;
             int[] counts = countPage(outcome);
-            int regularCount = counts[3];
+            primaryRegularCount = counts[3];
             logPageStats("primary", counts, baseArguments);
             recordPageRows(outcome, "primary");
 
-            // If the primary ALL request returned 0 regular (NonPinned) chats, automatically probe
-            // alternate NonPinned request modes on the same live fetcher before returning.
-            if ("ALL".equals(filter) && regularCount == 0 && !fallbackCandidates.isEmpty()) {
+            // If the primary history request returned 0-2 regular chats (e.g. broken Pinned/NonPinned split),
+            // automatically probe alternate request modes on the same live fetcher before returning.
+            if (shouldTryRegularFallback(primaryRegularCount) && !fallbackCandidates.isEmpty()) {
                 return tryFallback(0);
             }
             return request(null, 0);
@@ -224,12 +232,12 @@ public final class GeminiTaskHistory {
                     Object token = field(outcome, binding.name("chatTokenField"));
                     if (rows != null && !rows.isEmpty()) {
                         extraRows.addAll(rows);
-                        if (token != null && (fallbackChatToken == null || counts[3] > 0)) {
+                        if (token != null && (fallbackChatToken == null || counts[3] > primaryRegularCount)) {
                             fallbackChatToken = token;
                         }
                     }
-                    // Stop as soon as we recover actual regular (NonPinned) conversations!
-                    if (counts[3] > 0) {
+                    // Stop once a fallback yields substantially more regular conversations than the primary page.
+                    if (counts[3] > primaryRegularCount && counts[3] > 2) {
                         return request(null, 0);
                     }
                 }
@@ -287,8 +295,10 @@ public final class GeminiTaskHistory {
                     try {
                         Object rawId = field(row, binding.name("threadIdField"));
                         Object rawTitle = field(row, binding.name("threadTitleField"));
+                        boolean isPinned = false;
+                        try { isPinned = Boolean.TRUE.equals(field(row, binding.name("threadPinnedField"))); } catch (Throwable ignored) {}
                         if (rawId instanceof String) {
-                            recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null);
+                            recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null, isPinned);
                             saved++;
                         }
                     } catch (Throwable ignored) {}
@@ -352,7 +362,9 @@ public final class GeminiTaskHistory {
                         if (rawId instanceof String) {
                             seen.add((String) rawId);
                             Object rawTitle = field(row, binding.name("threadTitleField"));
-                            recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null);
+                            boolean isPinned = false;
+                            try { isPinned = Boolean.TRUE.equals(field(row, binding.name("threadPinnedField"))); } catch (Throwable ignored) {}
+                            recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null, isPinned);
                         }
                     } catch (Throwable ignored) {}
                 }
@@ -362,7 +374,9 @@ public final class GeminiTaskHistory {
                         if (rawId instanceof String && seen.add((String) rawId)) {
                             insertInHistory(rows, row);
                             Object rawTitle = field(row, binding.name("threadTitleField"));
-                            recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null);
+                            boolean isPinned = false;
+                            try { isPinned = Boolean.TRUE.equals(field(row, binding.name("threadPinnedField"))); } catch (Throwable ignored) {}
+                            recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null, isPinned);
                         }
                     } catch (Throwable ignored) {}
                 }
@@ -373,8 +387,10 @@ public final class GeminiTaskHistory {
                         try {
                             Object rawId = field(row, binding.name("threadIdField"));
                             Object rawTitle = field(row, binding.name("threadTitleField"));
+                            boolean isPinned = false;
+                            try { isPinned = Boolean.TRUE.equals(field(row, binding.name("threadPinnedField"))); } catch (Throwable ignored) {}
                             if (rawId instanceof String) {
-                                recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null);
+                                recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null, isPinned);
                             }
                         } catch (Throwable ignored) {}
                     }
@@ -536,11 +552,16 @@ public final class GeminiTaskHistory {
         }
     }
 
-    private static void recordChatLinkHistory(String id, String title) {
+    private static void recordChatLinkHistory(String id, String title, boolean pinned) {
         try {
-            Class.forName("app.geminipatch.extension.GeminiChatLink")
-                    .getMethod("recordHistory", String.class, String.class)
-                    .invoke(null, id, title);
+            Class<?> cls = Class.forName("app.geminipatch.extension.GeminiChatLink");
+            try {
+                cls.getMethod("recordHistory", String.class, String.class, boolean.class)
+                        .invoke(null, id, title, Boolean.valueOf(pinned));
+            } catch (NoSuchMethodException legacy) {
+                cls.getMethod("recordHistory", String.class, String.class)
+                        .invoke(null, id, title);
+            }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             // Optional extension may be disabled.
         }

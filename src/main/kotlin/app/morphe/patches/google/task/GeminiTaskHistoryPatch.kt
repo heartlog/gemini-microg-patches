@@ -216,24 +216,47 @@ private fun patchNonPinnedHistoryFlag(
             direction == "enter" && branch.opcode == Opcode.IF_EQZ -> "0x0"
             else -> "0x1"
         }
-        val prev = body[idx - 1]
         var methodRef: MethodReference? = null
         var fieldRef: FieldReference? = null
         var mendelId: String? = null
-        if (prev.opcode == Opcode.MOVE_RESULT && prev is OneRegisterInstruction && prev.registerA == branch.registerA) {
-            val call = body.getOrNull(idx - 2)
-            val candidate = if (call != null && call.opcode in invokeOps) {
-                (call as? ReferenceInstruction)?.reference as? MethodReference
-            } else null
-            if (candidate != null && candidate.returnType == "Z") {
-                methodRef = candidate
-                mendelId = findMendelFlagId(candidate, findClass)
+        var prevOpName = "NONE"
+        var targetReg = branch.registerA
+        var scanIdx = idx - 1
+        var steps = 0
+        while (scanIdx >= 0 && steps < 4) {
+            val prev = body[scanIdx]
+            if (prev.opcode == Opcode.MOVE_RESULT && prev is OneRegisterInstruction && prev.registerA == targetReg) {
+                prevOpName = prev.opcode.name
+                val call = body.getOrNull(scanIdx - 1)
+                val candidate = if (call != null && call.opcode in invokeOps) {
+                    (call as? ReferenceInstruction)?.reference as? MethodReference
+                } else null
+                if (candidate != null && candidate.returnType == "Z") {
+                    methodRef = candidate
+                    mendelId = findMendelFlagId(candidate, findClass)
+                }
+                break
+            } else if (prev.opcode == Opcode.IGET_BOOLEAN && prev is OneRegisterInstruction && prev.registerA == targetReg) {
+                prevOpName = prev.opcode.name
+                fieldRef = (prev as? ReferenceInstruction)?.reference as? FieldReference
+                break
+            } else if ((prev.opcode == Opcode.MOVE || prev.opcode == Opcode.MOVE_FROM16) &&
+                prev is com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction &&
+                prev.registerA == targetReg
+            ) {
+                targetReg = prev.registerB
+                scanIdx--
+                steps++
+                continue
+            } else if (prev.opcode == Opcode.NOP) {
+                scanIdx--
+                steps++
+                continue
+            } else {
+                break
             }
-        } else if (prev.opcode == Opcode.IGET_BOOLEAN && prev is OneRegisterInstruction && prev.registerA == branch.registerA) {
-            fieldRef = (prev as? ReferenceInstruction)?.reference as? FieldReference
-        } else {
-            continue
         }
+        if (methodRef == null && fieldRef == null) continue
         val refLabel = methodRef?.toString() ?: fieldRef?.toString() ?: "unknown"
         allGuards.add(
             NonPinnedGuard(
@@ -243,7 +266,7 @@ private fun patchNonPinnedHistoryFlag(
                 methodRef = methodRef,
                 fieldRef = fieldRef,
                 mendelFlagId = mendelId,
-                summary = "idx=$idx,dir=$direction,op=${branch.opcode},prev=${prev.opcode},target=$target,anchor=$anchorOffset..$anchorEnd,ref=$refLabel,flag=$mendelId"
+                summary = "idx=$idx,dir=$direction,op=${branch.opcode},prev=$prevOpName,target=$target,anchor=$anchorOffset..$anchorEnd,ref=$refLabel,flag=$mendelId"
             )
         )
     }

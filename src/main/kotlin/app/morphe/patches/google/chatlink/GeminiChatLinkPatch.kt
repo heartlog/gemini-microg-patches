@@ -12,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 /** Adds a subtle draggable button on Gemini MainActivity to copy or open the chat URL in a browser. */
 val geminiChatLinkPatch = bytecodePatch(
     name = "Copy Gemini chat link (open in browser)",
-    description = "Adds a draggable button with persistent backup chat history (searchable, pin, rename, Markdown export), one-tap chat link copy, and quick web shortcuts for History, Gems/Skills, and Scheduled Actions.",
+    description = "Adds a draggable history button with in-app Gemini Web history sync (Refresh button), searchable saved chat history, direct in-app or browser opening, pin/rename/export, and Gems/Scheduled shortcuts.",
     default = true
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox"))

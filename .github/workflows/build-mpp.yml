@@ -4,11 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 'Publish as the latest GitHub release & update patches-bundle.json for Morphe Manager'
+        description: 'Publish as the latest GitHub release for Morphe Manager'
         type: boolean
         default: true
+      commit_bundle_json:
+        description: 'Commit updated patches-bundle.json back to the branch (off to avoid conflicts)'
+        type: boolean
+        default: false
       release_tag:
-        description: 'Optional tag name when publishing (defaults to v<version>, e.g. v0.3.25)'
+        description: 'Optional tag name when publishing (defaults to v<version>, e.g. v0.3.30)'
         type: string
         required: false
         default: ''
@@ -93,6 +97,7 @@ jobs:
           MPP_FILE: ${{ needs.build.outputs.mpp_file }}
           CUSTOM_TAG: ${{ inputs.release_tag }}
           TARGET_SHA: ${{ github.sha }}
+          COMMIT_BUNDLE_JSON: ${{ inputs.commit_bundle_json }}
         run: |
           tag="${CUSTOM_TAG:-v${VERSION}}"
           if ! [[ "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
@@ -120,7 +125,7 @@ jobs:
               --clobber
             gh release edit "$tag" --latest --prerelease=false \
               --title "Gemini microG patches ${tag}" \
-              --notes "Automated build from workflow_dispatch including the opt-in Copy Gemini responses as Markdown patch."
+              --notes "Automated build from workflow_dispatch (${TARGET_SHA})."
           else
             gh release create "$tag" \
               "release-out/${MPP_FILE}" \
@@ -129,21 +134,23 @@ jobs:
               --latest \
               --target "$TARGET_SHA" \
               --title "Gemini microG patches ${tag}" \
-              --notes "Automated build from workflow_dispatch including the opt-in Copy Gemini responses as Markdown patch."
+              --notes "Automated build from workflow_dispatch (${TARGET_SHA})."
           fi
-          # Keep root patches-bundle.json synced on the branch for Morphe Manager's add-source URL.
-          cp "release-out/patches-bundle.json" patches-bundle.json
-          if ! git diff --quiet -- patches-bundle.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add patches-bundle.json
-            git commit -m "Update patches-bundle.json for ${tag} [skip ci]"
-            git push origin "HEAD:${BRANCH}"
+          # Only commit root patches-bundle.json back to the branch when explicitly requested.
+          if [ "${COMMIT_BUNDLE_JSON}" = "true" ]; then
+            cp "release-out/patches-bundle.json" patches-bundle.json
+            if ! git diff --quiet -- patches-bundle.json; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add patches-bundle.json
+              git commit -m "Update patches-bundle.json for ${tag} [skip ci]"
+              git push origin "HEAD:${BRANCH}"
+            fi
           fi
           {
             echo "### Published Morphe Manager source"
             echo "- Add to Morphe Manager: https://morphe.software/add-source?github=${REPO}"
             echo "- Release: https://github.com/${REPO}/releases/tag/${tag}"
             echo "- Direct \`.mpp\`: https://github.com/${REPO}/releases/download/${tag}/${MPP_FILE}"
-            echo "- Remote JSON: https://raw.githubusercontent.com/${REPO}/${BRANCH}/patches-bundle.json"
+            echo "- Release JSON: https://github.com/${REPO}/releases/download/${tag}/patches-bundle.json"
           } >> "$GITHUB_STEP_SUMMARY"
