@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T03:08:27",
+  "created_at": "2026-12-19T03:24:00",
   "description": "Gemini login and Samsung Secure Folder support with microG",
-  "download_url": "https://github.com/heartlog/gemini-microg-patches/releases/download/v0.3.25/gemini-microg-patches-0.3.25.mpp",
-  "page_url": "https://github.com/heartlog/gemini-microg-patches/releases/tag/v0.3.25",
-  "version": "0.3.25"
+  "download_url": "https://github.com/heartlog/gemini-microg-patches/releases/download/v0.3.26/gemini-microg-patches-0.3.26.mpp",
+  "page_url": "https://github.com/heartlog/gemini-microg-patches/releases/tag/v0.3.26",
+  "version": "0.3.26"
 }

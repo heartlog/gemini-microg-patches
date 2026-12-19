@@ -16,6 +16,7 @@ public final class ConversationUpdateCompatibility {
 
     public static Object filter(Object original, String profile) {
         if (original == null) return null;
+        recordChatLink(original);
         String[] parts = profile.split(":", -1);
         Class<?> type = original.getClass();
         if (!type.getName().equals(parts[0])) return original;
@@ -83,5 +84,15 @@ public final class ConversationUpdateCompatibility {
         return title.trim().equals(JAPANESE_TITLE)
                 && body.replace(" ", "").replace("\u3000", "").replace("\n", "").replace("\r", "")
                 .toLowerCase(Locale.ROOT).startsWith(JAPANESE_BODY);
+    }
+
+    private static void recordChatLink(Object proto) {
+        try {
+            Class.forName("app.geminipatch.extension.GeminiChatLink")
+                    .getMethod("recordFromProto", Object.class)
+                    .invoke(null, proto);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            // Optional extension may be disabled.
+        }
     }
 }

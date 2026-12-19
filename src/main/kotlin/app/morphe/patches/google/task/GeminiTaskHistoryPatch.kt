@@ -10,6 +10,8 @@ import app.morphe.patches.google.common.VersionHookRegistry
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -126,6 +128,49 @@ val geminiTaskHistoryPatch = bytecodePatch(
                 else -> error("Unknown Gemini history call form")
             }
             caller.replaceInstruction(index, call)
+        }
+        // Ensure NonPinned regular chat history is fetched even when the Pinned-only flag skips it.
+        val body = history.instructions.toList()
+        val offsets = IntArray(body.size)
+        var cursor = 0
+        for (i in body.indices) {
+            offsets[i] = cursor
+            cursor += body[i].codeUnits
+        }
+        val anchorPrefix = spec.anchorStrings.single()
+        val anchorIndex = body.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(anchorPrefix) == true
+        }
+        if (anchorIndex > 1) {
+            val anchorEnd = offsets[anchorIndex] + body[anchorIndex].codeUnits
+            val searchStart = maxOf(1, anchorIndex - 16)
+            val candidates = (searchStart until anchorIndex).filter { idx ->
+                val branch = body[idx]
+                val prev = body[idx - 1]
+                (branch.opcode == Opcode.IF_EQZ || branch.opcode == Opcode.IF_NEZ) &&
+                    branch is OffsetInstruction && branch is OneRegisterInstruction &&
+                    prev.opcode == Opcode.MOVE_RESULT && prev is OneRegisterInstruction &&
+                    prev.registerA == branch.registerA && prev.registerA <= 15 &&
+                    (offsets[idx] + branch.codeOffset) > anchorEnd
+            }
+            if (candidates.size == 1) {
+                val branchIndex = candidates.single()
+                val branch = body[branchIndex]
+                val reg = (body[branchIndex - 1] as OneRegisterInstruction).registerA
+                val forced = if (branch.opcode == Opcode.IF_EQZ) "0x1" else "0x0"
+                history.replaceInstruction(branchIndex - 1, "const/4 v$reg, $forced")
+                VersionHookRegistry.logHook(
+                    HookId.GEMINI_TASK_HISTORY,
+                    "nonpinned",
+                    "forced NonPinned fetch path (reg=v$reg, branch=${branch.opcode}, forced=$forced)"
+                )
+            } else {
+                VersionHookRegistry.logHook(
+                    HookId.GEMINI_TASK_HISTORY,
+                    "nonpinned",
+                    "NonPinned guard not uniquely matched (candidates=${candidates.size}); left untouched"
+                )
+            }
         }
         VersionHookRegistry.logHook(HookId.GEMINI_TASK_HISTORY, "profile", "native task history merge installed")
     }

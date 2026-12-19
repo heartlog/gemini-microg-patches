@@ -142,17 +142,30 @@ public final class GeminiTaskHistory {
         Object merge() {
             try {
                 List<?> existing = asList(field(historyPage, binding.name("rowsField")));
+                Object chatToken = field(historyPage, binding.name("chatTokenField"));
+                android.util.Log.i("GeminiHistoryDiag", "existingRows=" + existing.size()
+                        + " taskGoals=" + goals.size() + " hasNextToken=" + (chatToken != null));
                 List<Object> rows = new ArrayList<>(existing);
                 Set<String> seen = new HashSet<>();
-                for (Object row : existing) seen.add((String) field(row, binding.name("threadIdField")));
+                for (Object row : existing) {
+                    String rowId = (String) field(row, binding.name("threadIdField"));
+                    seen.add(rowId);
+                    recordChatLinkHistory(rowId, (String) field(row, binding.name("threadTitleField")));
+                }
                 for (Object goal : goals) {
                     Object row = buildRow(goal, seen);
-                    if (row != null) insertInHistory(rows, row);
+                    if (row != null) {
+                        insertInHistory(rows, row);
+                        recordChatLinkHistory(
+                                (String) field(row, binding.name("threadIdField")),
+                                (String) field(row, binding.name("threadTitleField"))
+                        );
+                    }
                 }
                 if (rows.size() == existing.size()) return historyPage;
                 java.lang.reflect.Constructor<?> page = historyPage.getClass().getDeclaredConstructor(List.class, binding.type("chatTokenClass"));
                 page.setAccessible(true);
-                return page.newInstance(rows, field(historyPage, binding.name("chatTokenField")));
+                return page.newInstance(rows, chatToken);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError changed) {
                 return historyPage;
             }
@@ -303,6 +316,16 @@ public final class GeminiTaskHistory {
             Class<?>[] types = new Class<?>[names.length];
             for (int index = 0; index < names.length; index++) types[index] = Class.forName(names[index], false, loader);
             return types;
+        }
+    }
+
+    private static void recordChatLinkHistory(String id, String title) {
+        try {
+            Class.forName("app.geminipatch.extension.GeminiChatLink")
+                    .getMethod("recordHistory", String.class, String.class)
+                    .invoke(null, id, title);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            // Optional extension may be disabled.
         }
     }
 }
