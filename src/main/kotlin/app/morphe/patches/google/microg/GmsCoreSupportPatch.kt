@@ -158,16 +158,20 @@ val gmsCoreBytecodePatch = bytecodePatch(
         for (authority in GmsConstants.AUTHORITIES) {
             exactReplaceMap[authority] = authority.replace(vendorTarget, vendorReplacement)
         }
-        // These activities use namespaced actions in the installed microG
-        // manifest. Binder service actions remain the original GMS names.
+        // MicroG RE handles these activity actions and the Phenotype/Clearcut services under
+        // its own app.revanced.* namespace (docs/testing/issues-15-16.md); keeping the
+        // com.google.android.gms.* names returns API_UNAVAILABLE. People resolves with its
+        // original action, so leave it unchanged.
         for (action in listOf(
             "com.google.android.gms.common.account.CHOOSE_ACCOUNT",
             "com.google.android.gms.common.account.CHOOSE_ACCOUNT_USERTILE",
-            "com.google.android.gms.auth.GOOGLE_SIGN_IN"
+            "com.google.android.gms.auth.GOOGLE_SIGN_IN",
+            "com.google.android.gms.phenotype.service.START",
+            "com.google.android.gms.clearcut.service.START"
         )) {
             exactReplaceMap[action] = action.replace(vendorTarget, vendorReplacement)
         }
-        println("[GmsCoreBytecodePatch] Loaded ${exactReplaceMap.size} safe package/permission mappings")
+        println("[GmsCoreBytecodePatch] Loaded ${exactReplaceMap.size} safe package/permission/service mappings")
 
         fun replacementFor(original: String): String? {
             exactReplaceMap[original]?.let { return it }
