@@ -81,6 +81,23 @@ public final class VerifyMarkdownCopy {
                 ))
         );
 
+        // HtmlToMarkdown: headings, inline styles, code fence w/ language, table, nested list, quote, link, entities
+        String html = "<h1>Summary</h1>"
+                + "<p>Read <strong>bold</strong>, <em>italic</em>, <del>old</del>, and "
+                + "<a href=\"https://morphe.software\">Morphe</a> &amp; <code>a`b</code>.</p>"
+                + "<blockquote><p>Keep original app.</p></blockquote>"
+                + "<ul><li>Parent<ul><li>Child</li></ul></li></ul>"
+                + "<pre><code class=\"language-python\">def add(a, b):\n    return a &lt; b\n</code></pre>"
+                + "<table><thead><tr><th>Name</th><th align=\"right\">Count</th></tr></thead>"
+                + "<tbody><tr><td>Patches</td><td>26</td></tr></tbody></table>";
+        String expectedMd = "# Summary\n\n"
+                + "Read **bold**, *italic*, ~~old~~, and [Morphe](https://morphe.software) & ``a`b``.\n\n"
+                + "> Keep original app.\n\n"
+                + "- Parent\n  - Child\n\n"
+                + "```python\ndef add(a, b):\n    return a < b\n```\n\n"
+                + "| Name | Count |\n| --- | ---: |\n| Patches | 26 |";
+        assertEq(expectedMd, HtmlToMarkdown.convert(html));
+
         System.out.println("VerifyMarkdownCopy passed");
     }
 

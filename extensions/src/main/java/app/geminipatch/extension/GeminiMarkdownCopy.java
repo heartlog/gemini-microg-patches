@@ -11,20 +11,51 @@ import android.text.style.StrikethroughSpan;
 import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
 import android.text.style.URLSpan;
+import android.util.Log;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Android clipboard bridge for GeminiMarkdownCopyPatch.
- * Preserves plain strings untouched and converts Android Spanned text back into Markdown.
+ *
+ * Conversion priority:
+ *  1. ClipData HTML payload (newHtmlText / item.getHtmlText()) -> full GFM Markdown via HtmlToMarkdown
+ *     (keeps original htmlText intact so rich-text apps still receive HTML while plain-text/Markdown
+ *     apps paste full Markdown including tables, fenced code blocks with languages, lists, and links).
+ *  2. Android Spanned payload -> Markdown via MarkdownRenderer.
+ *  3. Plain String without HTML -> untouched.
+ *
+ * Logs metadata only (never user content) under tag "GeminiMarkdownCopy" to help identify
+ * the exact copy handler if a version strips Markdown before touching ClipboardManager.
  */
 public final class GeminiMarkdownCopy {
+    private static final String TAG = "GeminiMarkdownCopy";
+
     private GeminiMarkdownCopy() {}
 
     /** Drop-in replacement for ClipData.newPlainText(CharSequence, CharSequence). */
     public static ClipData newPlainText(CharSequence label, CharSequence text) {
+        logClipboardMetadata("newPlainText", text, null);
         return ClipData.newPlainText(label, toMarkdown(text));
+    }
+
+    /** Drop-in replacement for ClipData.newHtmlText(CharSequence, CharSequence, String). */
+    public static ClipData newHtmlText(CharSequence label, CharSequence text, String htmlText) {
+        logClipboardMetadata("newHtmlText", text, htmlText);
+        if (htmlText != null && htmlText.length() > 0) {
+            try {
+                String md = HtmlToMarkdown.convert(htmlText);
+                if (md != null && md.length() > 0) {
+                    return ClipData.newHtmlText(label, md, htmlText);
+                }
+            } catch (RuntimeException ignored) {
+                // Fall back to Spanned conversion or original plain text.
+            }
+        }
+        return ClipData.newHtmlText(label, toMarkdown(text), htmlText);
     }
 
     /** Drop-in replacement for ClipboardManager.setPrimaryClip(ClipData). */
@@ -73,18 +104,68 @@ public final class GeminiMarkdownCopy {
                 return clip;
             }
             CharSequence text = item.getText();
-            if (!(text instanceof Spanned)) {
-                return clip;
-            }
-            CharSequence converted = toMarkdown(text);
-            if (converted == text) {
-                return clip;
-            }
+            String html = item.getHtmlText();
+            logClipboardMetadata("setPrimaryClip", text, html);
             CharSequence label = clip.getDescription() != null ? clip.getDescription().getLabel() : "";
-            return ClipData.newPlainText(label, converted);
+
+            // Priority 1: Convert HTML payload into full GFM Markdown plain text.
+            if (html != null && html.length() > 0) {
+                String md = HtmlToMarkdown.convert(html);
+                if (md != null && md.length() > 0) {
+                    return ClipData.newHtmlText(label, md, html);
+                }
+            }
+
+            // Priority 2: Convert Android Spanned rich text into Markdown.
+            if (text instanceof Spanned) {
+                CharSequence converted = toMarkdown(text);
+                if (converted != text) {
+                    return ClipData.newPlainText(label, converted);
+                }
+            }
+            return clip;
         } catch (RuntimeException ignored) {
             return clip;
         }
+    }
+
+    private static void logClipboardMetadata(String api, CharSequence text, String html) {
+        try {
+            String textClass = text == null ? "null" : text.getClass().getName();
+            int textLen = text == null ? 0 : text.length();
+            int htmlLen = html == null ? 0 : html.length();
+            String spansSummary = "";
+            if (text instanceof Spanned) {
+                Spanned sp = (Spanned) text;
+                Object[] raw = sp.getSpans(0, sp.length(), Object.class);
+                if (raw != null && raw.length > 0) {
+                    Set<String> names = new LinkedHashSet<String>();
+                    for (int i = 0; i < raw.length && names.size() < 12; i++) {
+                        if (raw[i] != null) names.add(raw[i].getClass().getSimpleName());
+                    }
+                    spansSummary = " spans=" + names.toString();
+                }
+            }
+            String caller = firstExternalCaller();
+            Log.i(TAG, "api=" + api + " textClass=" + textClass + " textLen=" + textLen
+                    + " htmlLen=" + htmlLen + spansSummary + " caller=" + caller);
+        } catch (RuntimeException ignored) {
+            // Never disrupt copying for diagnostics.
+        }
+    }
+
+    private static String firstExternalCaller() {
+        StackTraceElement[] trace = Thread.currentThread().getStackTrace();
+        for (int i = 0; i < trace.length; i++) {
+            String cls = trace[i].getClassName();
+            if (cls.startsWith("java.lang.Thread")
+                    || cls.startsWith("dalvik.system.")
+                    || cls.startsWith("app.geminipatch.extension.")) {
+                continue;
+            }
+            return cls + "." + trace[i].getMethodName() + ":" + trace[i].getLineNumber();
+        }
+        return "unknown";
     }
 
     private static List<MarkdownRenderer.SpanRange> extractSpans(CharSequence source) {

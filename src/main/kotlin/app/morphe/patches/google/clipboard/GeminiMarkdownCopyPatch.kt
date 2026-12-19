@@ -13,18 +13,20 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 
 private const val RUNTIME = "Lapp/geminipatch/extension/GeminiMarkdownCopy;"
 private const val NEW_PLAIN_TEXT = "newPlainText(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Landroid/content/ClipData;"
+private const val NEW_HTML_TEXT = "newHtmlText(Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/String;)Landroid/content/ClipData;"
 private const val SET_PRIMARY_CLIP = "setPrimaryClip(Landroid/content/ClipboardManager;Landroid/content/ClipData;)V"
 
 /**
- * Converts Android Spanned rich text copied via ClipData.newPlainText / ClipboardManager.setPrimaryClip
- * back into clean Markdown (headings, bold, italic, strikethrough, code, links, quotes, bullets).
+ * Converts clipboard HTML (ClipData.newHtmlText / item.getHtmlText()) and Android Spanned text
+ * into full GitHub-Flavored Markdown (headings, GFM tables, fenced code blocks with language tags,
+ * nested lists, blockquotes, links, bold, italic, strikethrough, inline code).
  *
- * Plain String payloads pass through untouched. Full server-raw Markdown (tables, code fence
- * language tags, LaTeX math) requires an APK-verified hook on Gemini's response copy handler.
+ * Plain String payloads without HTML pass through untouched. Logs metadata only (no text content)
+ * under tag "GeminiMarkdownCopy" so missing raw-Markdown copy handlers can be pinpointed quickly.
  */
 val geminiMarkdownCopyPatch = bytecodePatch(
     name = "Copy Gemini responses as Markdown",
-    description = "Converts copied Android Spanned rich text into Markdown (headings, bold, italic, strikethrough, code, links, quotes, lists). Plain strings pass through unchanged.",
+    description = "Converts copied clipboard HTML and Android Spanned rich text into full Markdown (headings, tables, code fences, lists, quotes, links, emphasis).",
     default = false
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox"))
@@ -93,6 +95,15 @@ val geminiMarkdownCopyPatch = bytecodePatch(
             expectedRegisters = 2
         )
         rewrite(
+            definingClass = "Landroid/content/ClipData;",
+            name = "newHtmlText",
+            parameters = listOf("Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;", "Ljava/lang/String;"),
+            returnType = "Landroid/content/ClipData;",
+            opcodes = staticOps,
+            targetDescriptor = NEW_HTML_TEXT,
+            expectedRegisters = 3
+        )
+        rewrite(
             definingClass = "Landroid/content/ClipboardManager;",
             name = "setPrimaryClip",
             parameters = listOf("Landroid/content/ClipData;"),
@@ -103,6 +114,6 @@ val geminiMarkdownCopyPatch = bytecodePatch(
         )
 
         check(rewritten > 0) { "No clipboard copy call sites found" }
-        println("[GeminiMarkdownCopy] Redirected $rewritten clipboard call sites to Markdown converter")
+        println("[GeminiMarkdownCopy] Redirected $rewritten clipboard call sites (plainText, htmlText, setPrimaryClip)")
     }
 }
