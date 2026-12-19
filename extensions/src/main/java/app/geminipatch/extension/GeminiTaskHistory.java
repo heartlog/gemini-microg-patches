@@ -9,14 +9,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class GeminiTaskHistory {
+    private static final String DIAG_TAG = "GeminiHistoryDiag";
     private static final int PAGE_SIZE = 50;
     private static final int PAGE_LIMIT = 4;
+    private static final int MAX_FALLBACK_ARGS = 3;
 
     private GeminiTaskHistory() {}
 
@@ -27,11 +30,14 @@ public final class GeminiTaskHistory {
         history.setAccessible(true);
         Flow flow;
         try {
-            flow = new Flow(bindings, fetcher, arguments);
+            flow = new Flow(bindings, fetcher, history, arguments);
         } catch (ReflectiveOperationException | RuntimeException failure) {
             return call(history, fetcher, arguments);
         }
-        if (arguments[0] != null || !flow.supportsFilter()) return call(history, fetcher, arguments);
+        // Passively record older paginated pages (page 2+) into GeminiChatLink without modifying results.
+        if (arguments[0] != null || !flow.supportsFilter()) {
+            return observeOnly(history, fetcher, arguments, flow);
+        }
 
         Object[] wrapped = arguments.clone();
         wrapped[wrapped.length - 1] = flow.continuation(new Receive() {
@@ -41,12 +47,32 @@ public final class GeminiTaskHistory {
         return result == flow.suspended ? result : flow.afterHistory(result);
     }
 
+    private static Object observeOnly(Method history, Object fetcher, Object[] arguments, final Flow flow) throws Throwable {
+        final Object original = arguments[arguments.length - 1];
+        final Method resume = flow.resume;
+        Object[] wrapped = arguments.clone();
+        wrapped[wrapped.length - 1] = flow.continuation(new Receive() {
+            @Override public void accept(Object value) throws Throwable {
+                flow.recordPageRows(value, "paged");
+                call(resume, original, value);
+            }
+        });
+        Object result = call(history, fetcher, wrapped);
+        if (result != flow.suspended) {
+            flow.recordPageRows(result, "paged");
+        }
+        return result;
+    }
+
     private interface Receive {
         void accept(Object outcome) throws Throwable;
     }
 
     private static final class Flow {
         final Bindings binding;
+        final Object fetcher;
+        final Method history;
+        final Object[] baseArguments;
         final Object original;
         final Object service;
         final Object suspended;
@@ -57,10 +83,16 @@ public final class GeminiTaskHistory {
         final AtomicBoolean finished = new AtomicBoolean();
         final Set<String> seenTokens = new HashSet<>();
         final List<Object> goals = new ArrayList<>();
+        final List<Object> extraRows = new ArrayList<>();
+        final List<Object[]> fallbackCandidates = new ArrayList<>();
         Object historyPage;
+        Object fallbackChatToken;
 
-        Flow(Bindings binding, Object fetcher, Object[] arguments) throws ReflectiveOperationException {
+        Flow(Bindings binding, Object fetcher, Method history, Object[] arguments) throws ReflectiveOperationException {
             this.binding = binding;
+            this.fetcher = fetcher;
+            this.history = history;
+            this.baseArguments = arguments.clone();
             original = arguments[arguments.length - 1];
             filter = arguments[1] instanceof Enum<?> ? ((Enum<?>) arguments[1]).name() : "ALL";
             continuationType = binding.type("continuationClass");
@@ -70,6 +102,45 @@ public final class GeminiTaskHistory {
             listGoals = binding.type("serviceClass").getDeclaredMethod(binding.name("goalsMethod"), int.class, String.class,
                     int.class, String.class, String.class, continuationType);
             listGoals.setAccessible(true);
+            buildFallbackCandidates();
+        }
+
+        private void buildFallbackCandidates() {
+            // In Google 17.82.x, arguments[2] (and sometimes [3]) carries the Pinned / NonPinned filter mode.
+            for (int argIndex = 2; argIndex < baseArguments.length - 1; argIndex++) {
+                Object current = baseArguments[argIndex];
+                if (current instanceof Enum<?>) {
+                    Enum<?> curEnum = (Enum<?>) current;
+                    Object[] constants = curEnum.getDeclaringClass().getEnumConstants();
+                    if (constants == null || constants.length <= 1) continue;
+                    List<Object> preferred = new ArrayList<>();
+                    List<Object> others = new ArrayList<>();
+                    for (Object c : constants) {
+                        if (c == curEnum || !(c instanceof Enum<?>)) continue;
+                        String n = ((Enum<?>) c).name().toUpperCase(Locale.ROOT);
+                        if (n.contains("NON_PIN") || n.contains("NONPIN") || n.contains("UNPIN")
+                                || n.contains("NOT_PIN") || n.equals("ALL") || n.contains("REGULAR")) {
+                            preferred.add(c);
+                        } else if (!n.contains("ARCHIV") && !n.contains("DELET") && !n.contains("TRASH")
+                                && !n.contains("INVALID") && !n.contains("UNKNOWN")) {
+                            others.add(c);
+                        }
+                    }
+                    preferred.addAll(others);
+                    for (Object alt : preferred) {
+                        if (fallbackCandidates.size() >= MAX_FALLBACK_ARGS) return;
+                        Object[] copy = baseArguments.clone();
+                        copy[argIndex] = alt;
+                        fallbackCandidates.add(copy);
+                    }
+                } else if (current instanceof Boolean && argIndex == 2) {
+                    if (fallbackCandidates.size() < MAX_FALLBACK_ARGS) {
+                        Object[] copy = baseArguments.clone();
+                        copy[argIndex] = Boolean.valueOf(!((Boolean) current).booleanValue());
+                        fallbackCandidates.add(copy);
+                    }
+                }
+            }
         }
 
         boolean supportsFilter() {
@@ -101,7 +172,131 @@ public final class GeminiTaskHistory {
         Object afterHistory(Object outcome) throws Throwable {
             if (!binding.type("historyPageClass").isInstance(outcome)) return outcome;
             historyPage = outcome;
+            int[] counts = countPage(outcome);
+            int regularCount = counts[3];
+            logPageStats("primary", counts, baseArguments);
+            recordPageRows(outcome, "primary");
+
+            // If the primary ALL request returned 0 regular (NonPinned) chats, automatically probe
+            // alternate NonPinned request modes on the same live fetcher before returning.
+            if ("ALL".equals(filter) && regularCount == 0 && !fallbackCandidates.isEmpty()) {
+                return tryFallback(0);
+            }
             return request(null, 0);
+        }
+
+        private Object tryFallback(final int index) throws Throwable {
+            if (index >= fallbackCandidates.size()) {
+                return request(null, 0);
+            }
+            final Object[] altArgs = fallbackCandidates.get(index).clone();
+            altArgs[altArgs.length - 1] = continuation(new Receive() {
+                @Override public void accept(Object value) throws Throwable {
+                    deliver(handleFallbackResult(value, index, altArgs));
+                }
+            });
+            Object outcome;
+            try {
+                outcome = call(history, fetcher, altArgs);
+            } catch (CancellationException cancelled) {
+                throw cancelled;
+            } catch (Throwable unavailable) {
+                android.util.Log.i(DIAG_TAG, "fallback[" + index + "] error=" + unavailable.getClass().getSimpleName());
+                return tryFallback(index + 1);
+            }
+            return outcome == suspended ? suspended : handleFallbackResult(outcome, index, altArgs);
+        }
+
+        private Object handleFallbackResult(Object outcome, int index, Object[] altArgs) throws Throwable {
+            try {
+                if (binding.type("failureClass").isInstance(outcome)) {
+                    Object error = field(outcome, binding.name("failureField"));
+                    if (error instanceof CancellationException) return outcome;
+                    android.util.Log.i(DIAG_TAG, "fallback[" + index + "] failure="
+                            + (error != null ? error.getClass().getSimpleName() : "null"));
+                    return tryFallback(index + 1);
+                }
+                if (binding.type("historyPageClass").isInstance(outcome)) {
+                    int[] counts = countPage(outcome);
+                    logPageStats("fallback[" + index + "]", counts, altArgs);
+                    recordPageRows(outcome, "fallback[" + index + "]");
+                    List<?> rows = asList(field(outcome, binding.name("rowsField")));
+                    Object token = field(outcome, binding.name("chatTokenField"));
+                    if (rows != null && !rows.isEmpty()) {
+                        extraRows.addAll(rows);
+                        if (token != null && (fallbackChatToken == null || counts[3] > 0)) {
+                            fallbackChatToken = token;
+                        }
+                    }
+                    // Stop as soon as we recover actual regular (NonPinned) conversations!
+                    if (counts[3] > 0) {
+                        return request(null, 0);
+                    }
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError changed) {
+                android.util.Log.i(DIAG_TAG, "fallback[" + index + "] parseError=" + changed.getClass().getSimpleName());
+            }
+            return tryFallback(index + 1);
+        }
+
+        private int[] countPage(Object page) {
+            int total = 0;
+            int pinned = 0;
+            int agent = 0;
+            int regular = 0;
+            try {
+                List<?> rows = asList(field(page, binding.name("rowsField")));
+                if (rows != null) {
+                    total = rows.size();
+                    for (Object row : rows) {
+                        boolean isPinned = false;
+                        boolean isAgent = false;
+                        try { isPinned = Boolean.TRUE.equals(field(row, binding.name("threadPinnedField"))); } catch (Throwable ignored) {}
+                        try { isAgent = Boolean.TRUE.equals(field(row, binding.name("threadAgentField"))); } catch (Throwable ignored) {}
+                        if (isPinned) pinned++;
+                        if (isAgent) agent++;
+                        if (!isPinned && !isAgent) regular++;
+                    }
+                }
+            } catch (Throwable ignored) {}
+            return new int[] { total, pinned, agent, regular };
+        }
+
+        private void logPageStats(String label, int[] counts, Object[] args) {
+            try {
+                Object arg2 = args.length > 2 ? args[2] : null;
+                Object arg3 = args.length > 3 ? args[3] : null;
+                String a2 = arg2 instanceof Enum<?> ? ("enum:" + ((Enum<?>) arg2).name())
+                        : (arg2 != null ? arg2.getClass().getSimpleName() : "null");
+                String a3 = arg3 instanceof Enum<?> ? ("enum:" + ((Enum<?>) arg3).name())
+                        : (arg3 != null ? arg3.getClass().getSimpleName() : "null");
+                android.util.Log.i(DIAG_TAG, label + " filter=" + filter
+                        + " total=" + counts[0] + " pinned=" + counts[1]
+                        + " agent=" + counts[2] + " regular=" + counts[3]
+                        + " arg2=" + a2 + " arg3=" + a3);
+            } catch (Throwable ignored) {}
+        }
+
+        void recordPageRows(Object page, String label) {
+            try {
+                if (page == null || !binding.type("historyPageClass").isInstance(page)) return;
+                List<?> rows = asList(field(page, binding.name("rowsField")));
+                if (rows == null || rows.isEmpty()) return;
+                int saved = 0;
+                for (Object row : rows) {
+                    try {
+                        Object rawId = field(row, binding.name("threadIdField"));
+                        Object rawTitle = field(row, binding.name("threadTitleField"));
+                        if (rawId instanceof String) {
+                            recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null);
+                            saved++;
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                if ("paged".equals(label)) {
+                    android.util.Log.i(DIAG_TAG, "paged recorded=" + saved);
+                }
+            } catch (Throwable ignored) {}
         }
 
         Object request(String token, int pageIndex) throws Throwable {
@@ -130,7 +325,7 @@ public final class GeminiTaskHistory {
                     next = field(outcome, binding.name("goalsTokenField"));
                 }
             } catch (ReflectiveOperationException | RuntimeException | LinkageError changed) {
-                return historyPage;
+                return merge();
             }
             if (next instanceof String && !((String) next).isEmpty() &&
                     pageIndex + 1 < PAGE_LIMIT && seenTokens.add((String) next)) {
@@ -143,29 +338,51 @@ public final class GeminiTaskHistory {
             try {
                 List<?> existing = asList(field(historyPage, binding.name("rowsField")));
                 Object chatToken = field(historyPage, binding.name("chatTokenField"));
-                android.util.Log.i("GeminiHistoryDiag", "existingRows=" + existing.size()
-                        + " taskGoals=" + goals.size() + " hasNextToken=" + (chatToken != null));
+                Object effectiveToken = chatToken != null ? chatToken : fallbackChatToken;
+                android.util.Log.i(DIAG_TAG, "merge existingRows=" + existing.size()
+                        + " extraRows=" + extraRows.size()
+                        + " taskGoals=" + goals.size()
+                        + " hasNextToken=" + (effectiveToken != null));
+
                 List<Object> rows = new ArrayList<>(existing);
                 Set<String> seen = new HashSet<>();
                 for (Object row : existing) {
-                    String rowId = (String) field(row, binding.name("threadIdField"));
-                    seen.add(rowId);
-                    recordChatLinkHistory(rowId, (String) field(row, binding.name("threadTitleField")));
+                    try {
+                        Object rawId = field(row, binding.name("threadIdField"));
+                        if (rawId instanceof String) {
+                            seen.add((String) rawId);
+                            Object rawTitle = field(row, binding.name("threadTitleField"));
+                            recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                for (Object row : extraRows) {
+                    try {
+                        Object rawId = field(row, binding.name("threadIdField"));
+                        if (rawId instanceof String && seen.add((String) rawId)) {
+                            insertInHistory(rows, row);
+                            Object rawTitle = field(row, binding.name("threadTitleField"));
+                            recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null);
+                        }
+                    } catch (Throwable ignored) {}
                 }
                 for (Object goal : goals) {
                     Object row = buildRow(goal, seen);
                     if (row != null) {
                         insertInHistory(rows, row);
-                        recordChatLinkHistory(
-                                (String) field(row, binding.name("threadIdField")),
-                                (String) field(row, binding.name("threadTitleField"))
-                        );
+                        try {
+                            Object rawId = field(row, binding.name("threadIdField"));
+                            Object rawTitle = field(row, binding.name("threadTitleField"));
+                            if (rawId instanceof String) {
+                                recordChatLinkHistory((String) rawId, rawTitle instanceof String ? (String) rawTitle : null);
+                            }
+                        } catch (Throwable ignored) {}
                     }
                 }
-                if (rows.size() == existing.size()) return historyPage;
+                if (rows.size() == existing.size() && effectiveToken == chatToken) return historyPage;
                 java.lang.reflect.Constructor<?> page = historyPage.getClass().getDeclaredConstructor(List.class, binding.type("chatTokenClass"));
                 page.setAccessible(true);
-                return page.newInstance(rows, chatToken);
+                return page.newInstance(rows, effectiveToken);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError changed) {
                 return historyPage;
             }

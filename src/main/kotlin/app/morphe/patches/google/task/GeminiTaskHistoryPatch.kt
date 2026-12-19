@@ -134,6 +134,13 @@ val geminiTaskHistoryPatch = bytecodePatch(
             }
             caller.replaceInstruction(index, call)
         }
+        val arg2Class = types.getOrNull(2)?.let { classDefByOrNull(it) }
+        val arg2IsEnum = arg2Class != null && AccessFlags.ENUM.isSet(arg2Class.accessFlags)
+        VersionHookRegistry.logHook(
+            HookId.GEMINI_TASK_HISTORY,
+            "args",
+            "params=${types.joinToString(",")}, arg2Enum=$arg2IsEnum"
+        )
         // Ensure NonPinned regular chat history is fetched at BOTH history filter creation
         // and the end of the Pinned page (docs/testing/issues-15-16.md).
         patchNonPinnedHistoryFlag(
