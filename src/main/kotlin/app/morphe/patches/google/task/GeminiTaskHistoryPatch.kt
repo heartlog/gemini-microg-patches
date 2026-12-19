@@ -184,7 +184,7 @@ private fun patchNonPinnedHistoryFlag(
     }
     val anchorOffset = offsets[anchorIndex]
     val anchorEnd = anchorOffset + body[anchorIndex].codeUnits
-    val searchStart = maxOf(1, anchorIndex - 64)
+    val searchStart = maxOf(1, anchorIndex - 120)
     val invokeOps = setOf(
         Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE,
         Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE,
@@ -328,8 +328,29 @@ private fun patchNonPinnedHistoryFlag(
         "nonpinned",
         "no safe unique flag matched (guards=${allGuards.size}, mendel=${mendelCandidates.size}, shared=${sharedGuards.size}, caller=${caller.name})"
     )
-    for (g in allGuards.take(8)) {
+    for (g in allGuards.take(10)) {
         VersionHookRegistry.logHook(HookId.GEMINI_TASK_HISTORY, "nonpinned-diag", g.summary)
+    }
+    // Also list any assistant.mobile.user Mendel flag getters called in caller/owner (read-only).
+    val callerFlags = mutableSetOf<String>()
+    for (method in ownerMethods) {
+        if (method.implementation == null) continue
+        for (ins in method.instructions) {
+            if (ins.opcode !in invokeOps) continue
+            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            if (ref.returnType != "Z") continue
+            val flagId = findMendelFlagId(ref, findClass)
+            if (flagId != null) {
+                callerFlags.add("${method.name}:$flagId@$ref")
+            }
+        }
+    }
+    if (callerFlags.isNotEmpty()) {
+        VersionHookRegistry.logHook(
+            HookId.GEMINI_TASK_HISTORY,
+            "nonpinned-flags",
+            callerFlags.take(12).joinToString("; ")
+        )
     }
 }
 
